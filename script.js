@@ -1,5 +1,6 @@
 const SAVE_KEY = "dust-and-daybreak-save-v2";
 const JOB_DURATION = 60_000;
+const COMBAT_ENERGY_COST = 8;
 const JOB_DROP_CHANCES = { rare: 0.03, supply: 0.15, materials: 0.8, fine: 0.02 };
 const EXTRA_MATERIAL_CHANCE = 0.42;
 const materials = {
@@ -55,6 +56,14 @@ const gear = {
   "storm-carbine": { name: "Stormline carbine", type: "weapon", slot: "Weapon", power: 34, damage: [25, 36], damageBonus: 18, aim: 14, rarity: "epic", icon: "▰", detail: "A fast, balanced repeater designed from Vane's stolen rail plans. Built for the hard country beyond his railroad." },
   "sunbreak-rifle": { name: "Sunbreak precision rifle", type: "weapon", slot: "Weapon", power: 44, damage: [34, 48], damageBonus: 22, aim: 18, rarity: "epic", icon: "✦", detail: "A long-range rifle with a Ridgeglass sight, built to challenge the Rail Warden." },
   "dawnseeker-rifle": { name: "Dawnseeker rifle", type: "weapon", slot: "Weapon", power: 56, damage: [44, 61], damageBonus: 27, aim: 22, rarity: "epic", icon: "✦", detail: "A masterwork rifle whose worked blackglass edge can pierce the Glass Titan's crystal hide." },
+  "ledger-repeater": { name: "Tallyman's pocket repeater", type: "weapon", slot: "Weapon", power: 3, damage: [3, 5], set: "ledgerhand", rarity: "rare", icon: "✉", detail: "A modest little pistol with a careful maker's mark." },
+  "ledger-coat": { name: "Tallyman's ink-stained coat", type: "armor", slot: "Coat", power: 3, armor: 1, set: "ledgerhand", rarity: "rare", icon: "▤", detail: "A soft coat with a surprising number of inner pockets." },
+  "ledger-hat": { name: "Tallyman's green eyeshade", type: "hat", slot: "Hat", power: 2, aim: 1, set: "ledgerhand", rarity: "rare", icon: "♧", detail: "Keeps the sun off the books and the rain off the ink." },
+  "ledger-boots": { name: "Tallyman's quiet boots", type: "boots", slot: "Boots", power: 2, dodge: 1, set: "ledgerhand", rarity: "rare", icon: "⌁", detail: "Made for slipping between the counting house and the telegraph office." },
+  "dusksteel-rifle": { name: "Dusksteel repeater", type: "weapon", slot: "Weapon", power: 64, damage: [50, 70], damageBonus: 28, aim: 22, set: "dusksteel", rarity: "epic", icon: "▰", detail: "A scarce high-country repeater, built from blackglass and cobalt steel." },
+  "dusksteel-coat": { name: "Dusksteel trail coat", type: "armor", slot: "Coat", power: 42, armor: 20, dodge: 7, set: "dusksteel", rarity: "epic", icon: "✦", detail: "A blackglass-lined coat cut for the last cold rides over the pass." },
+  "dusksteel-hat": { name: "Dusksteel storm hat", type: "hat", slot: "Hat", power: 30, armor: 7, aim: 10, dodge: 5, set: "dusksteel", rarity: "epic", icon: "◇", detail: "A wide, reinforced brim that turns grit and glass alike." },
+  "dusksteel-boots": { name: "Dusksteel pass boots", type: "boots", slot: "Boots", power: 29, armor: 8, dodge: 12, set: "dusksteel", rarity: "epic", icon: "⌁", detail: "Heavy soles grip the shale above Blackglass Pass." },
 };
 
 const gearSets = {
@@ -78,6 +87,20 @@ const gearSets = {
     twoPiece: { armor: 4, dodge: 6 },
     fullSet: { armor: 7, dodge: 10 },
     slots: ["silver-star", "trail-boots", "marshal-coat", "ironbark-hood", "ironbark-gloves"],
+  },
+  ledgerhand: {
+    name: "Tallyman's set",
+    pieceThreshold: 2,
+    twoPiece: { jobXpBonus: 10 },
+    fullSet: { jobXpBonus: 10, jobMoneyBonus: 10 },
+    slots: ["ledger-repeater", "ledger-coat", "ledger-hat", "ledger-boots"],
+  },
+  dusksteel: {
+    name: "Dusksteel set",
+    pieceThreshold: 2,
+    twoPiece: { damageBonus: 5, armor: 4 },
+    fullSet: { damageBonus: 7, armor: 6, aim: 4, dodge: 4 },
+    slots: ["dusksteel-rifle", "dusksteel-coat", "dusksteel-hat", "dusksteel-boots"],
   },
 };
 
@@ -107,18 +130,23 @@ const jobs = {
   mail: { name: "Letters for Red Mesa", description: "Ride the ridge trail and bring the postmaster's reply back safe.", category: "DELIVERY · EASY", icon: "✉", cost: 12, reward: 24, xp: 18, level: 1, materials: ["timber", "herbs"], materialAmount: [2, 3], supplies: ["biscuit"], rare: ["lucky-spur"], fine: ["scout-hat"] },
   ranch: { name: "Fence-line trouble", description: "Old Man Bell says coyotes found a gap in the south pasture.", category: "RANCH HAND · STEADY", icon: "✳", cost: 20, reward: 39, xp: 28, level: 1, materials: ["hide", "timber", "scrap"], materialAmount: [1, 2], supplies: ["biscuit"], rare: ["ironbark-hood"], fine: ["redhide-vest"] },
   saloon: { name: "Last call at the Lantern", description: "Help Ada close up before the piano player starts another round.", category: "TOWN DUTY · LIVELY", icon: "♠", cost: 26, reward: 52, xp: 36, level: 1, materials: ["scrap", "herbs"], materialAmount: [1, 3], supplies: ["healing-tonic"], rare: ["trailblazer-boots"], fine: ["iron-peacemaker"] },
-  stagecoach: { name: "Stagecoach escort", description: "Ride shotgun through the canyon and keep the passengers calm.", category: "ESCORT · DANGEROUS", icon: "⚑", cost: 30, reward: 72, xp: 48, level: 2, materials: ["scrap", "hide", "ore"], materialAmount: [2, 3], supplies: ["healing-tonic"], rare: ["lucky-spur"], fine: ["ranger-duster"] },
+  stagecoach: { name: "Stagecoach escort", description: "Ride shotgun through the canyon and bring a shipment of copper ore through safely.", category: "ESCORT · DANGEROUS", icon: "⚑", cost: 30, reward: 72, xp: 48, level: 2, materials: ["ore", "scrap", "hide"], materialAmount: [2, 3], supplies: ["healing-tonic"], rare: ["lucky-spur"], fine: ["ranger-duster"] },
   mine: { name: "The old copper seam", description: "Help the miners shore up a tunnel and haul out the bright stuff.", category: "MINING · HARD WORK", icon: "◆", cost: 34, reward: 86, xp: 56, level: 3, materials: ["ore", "timber", "scrap"], materialAmount: [1, 2], supplies: ["biscuit", "healing-tonic"], rare: ["trail-boots"], fine: ["longshot-rifle"] },
-  bounty: { name: "A name on the wanted board", description: "Track a road-agent to his hideout. Bring him back breathing.", category: "BOUNTY · COMBAT", icon: "♧", cost: 38, reward: 108, xp: 70, level: 4, materials: ["hide", "scrap", "ore"], materialAmount: [2, 3], supplies: ["healing-tonic"], rare: ["lucky-spur"], fine: ["gunslingers-gloves"] },
+  bounty: { name: "A name on the wanted board", description: "Track a road-agent to his hideout. Bring him back breathing, along with his stolen copper ore.", category: "BOUNTY · COMBAT", icon: "♧", cost: 38, reward: 108, xp: 70, level: 4, materials: ["ore", "hide", "scrap"], materialAmount: [2, 3], supplies: ["healing-tonic"], rare: ["lucky-spur"], fine: ["gunslingers-gloves"] },
   railguard: { name: "Night train watch", description: "Walk the freight cars after dark. Something's been stealing cargo.", category: "RAILROAD · EXPERT", icon: "▰", cost: 42, reward: 138, xp: 88, level: 5, materials: ["scrap", "ore", "hide"], materialAmount: [3, 4], supplies: ["healing-tonic", "biscuit"], rare: ["ironjaw-trophy"], fine: ["marshal-coat", "scattergun"] },
   telegram: { name: "Wire to the territory", description: "Repair a downed telegraph line before the storm rolls in.", category: "TERRITORY · MASTER", icon: "⌁", cost: 46, reward: 175, xp: 110, level: 6, materials: ["timber", "ore", "scrap"], materialAmount: [1, 2], supplies: ["healing-tonic"], rare: ["silver-star"], fine: ["scattergun"] },
   caravan: { name: "Bell's long-haul caravan", description: "Guide a supply wagon across the open prairie before the weather turns.", category: "CARAVAN · VETERAN", icon: "⚑", cost: 48, reward: 205, xp: 126, level: 7, materials: ["hide", "timber", "herbs"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["ironbark-gloves"], fine: ["marshal-coat"] },
+  tally: { name: "The missing daybook", description: "Carry a dusty ledger between the county clerk and the telegraph office.", category: "CLERK'S ERRAND · STEADY", icon: "✉", cost: 16, reward: 38, xp: 28, level: 2, materials: ["timber", "scrap"], materialAmount: [1, 2], supplies: ["biscuit"], rare: ["lucky-spur"], fine: ["scout-hat"], collectibleDrop: { chance: 0.025, items: ["ledger-repeater", "ledger-coat"] } },
+  archives: { name: "The courthouse archive", description: "Sort a box of county records before the next stagecoach leaves town.", category: "RECORDS · CAREFUL WORK", icon: "▤", cost: 24, reward: 58, xp: 42, level: 4, materials: ["hide", "herbs"], materialAmount: [1, 2], supplies: ["biscuit"], rare: ["lucky-spur"], fine: ["trailblazer-boots"], collectibleDrop: { chance: 0.025, items: ["ledger-hat", "ledger-boots"] } },
   survey: { name: "Survey the high cut", description: "Mark a new pass through the blue-seam hills for the county surveyor.", category: "SURVEY · EXPERT", icon: "◇", cost: 50, reward: 235, xp: 142, level: 8, materials: ["cobaltOre", "quartz", "timber"], materialAmount: [2, 4], supplies: ["biscuit"], rare: ["silver-star"], fine: ["longshot-rifle"], chapter: 10 },
   telegraph: { name: "Stormline relay repair", description: "Keep the new mountain wire talking through a hard electrical storm.", category: "TELEGRAPH · MASTER", icon: "⌁", cost: 54, reward: 270, xp: 158, level: 9, materials: ["cobaltOre", "scrap", "herbs"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["ironbark-gloves"], fine: ["scattergun"], chapter: 10 },
   freight: { name: "Guard the last freight run", description: "Escort a lumber train through the cuts where Vane's men used to collect tolls.", category: "RAIL GUARD · VETERAN", icon: "▰", cost: 58, reward: 310, xp: 176, level: 10, materials: ["quartz", "scrap", "hide"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["silver-star"], fine: ["marshal-coat"], chapter: 10 },
   foundry: { name: "Work the ridge furnace", description: "Help the smith keep a new foundry hot while the precision parts cool.", category: "FOUNDRY · MASTER", icon: "◆", cost: 62, reward: 350, xp: 195, level: 11, materials: ["cobaltOre", "quartz", "scrap"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["ironbark-gloves"], fine: ["scattergun"], chapter: 11 },
   glasscut: { name: "Cut glass at Blackglass Pass", description: "Bring back clean volcanic shards before the wind buries the trail.", category: "GLASSWORK · MASTER", icon: "◇", cost: 66, reward: 395, xp: 215, level: 12, materials: ["blackglassOre", "quartz", "scrap"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["silver-star"], fine: ["marshal-coat"], chapter: 12 },
   blackglass: { name: "The pass at first light", description: "Lead a glassworker's crew into the high pass and haul out the day's best shards.", category: "EXPEDITION · MASTER", icon: "✦", cost: 70, reward: 445, xp: 235, level: 13, materials: ["blackglassOre", "cobaltOre", "hide"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["ironbark-gloves"], fine: ["scattergun"], chapter: 12 },
+  duskfreight: { name: "The last dusk freight", description: "Escort a sealed railcar of blackglass and cobalt through the pass after sundown.", category: "RAIL EXPEDITION · LEGENDARY", icon: "▰", cost: 72, reward: 620, xp: 360, level: 30, materials: ["blackglassOre", "cobaltOre", "quartz"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["silver-star"], fine: ["scattergun"], collectibleDrop: { chance: 0.025, items: ["dusksteel-rifle", "dusksteel-coat"] } },
+  ridgewatch: { name: "Watch the glass ridge", description: "Hold a remote survey post through a night of falling glass and hard wind.", category: "HIGH-COUNTRY WATCH · LEGENDARY", icon: "◇", cost: 82, reward: 790, xp: 450, level: 40, materials: ["quartz", "blackglassOre", "cobaltOre"], materialAmount: [2, 4], supplies: ["healing-tonic"], rare: ["ironbark-gloves"], fine: ["marshal-coat"], collectibleDrop: { chance: 0.025, items: ["dusksteel-hat", "dusksteel-boots"] } },
+  farpass: { name: "The far-pass survey", description: "Map a route beyond the known trail markers and bring the crew home intact.", category: "FRONTIER SURVEY · MASTER", icon: "✦", cost: 90, reward: 980, xp: 560, level: 50, materials: ["blackglassOre", "cobaltOre", "quartz"], materialAmount: [3, 5], supplies: ["healing-tonic"], rare: ["silver-star"], fine: ["scattergun"], collectibleDrop: { chance: 0.025, items: ["dusksteel-rifle", "dusksteel-coat", "dusksteel-hat", "dusksteel-boots"] } },
 };
 
 const cabinTiers = [
@@ -377,7 +405,13 @@ function loadState() {
       activeJob: saved.activeJob && Object.hasOwn(jobs, saved.activeJob.id) && Number.isFinite(saved.activeJob.finishesAt)
         ? { ...saved.activeJob, startedAt: Number.isFinite(saved.activeJob.startedAt) ? saved.activeJob.startedAt : saved.activeJob.finishesAt - JOB_DURATION }
         : null,
-      encounter: saved.encounter && Object.hasOwn(enemies, saved.encounter.id) ? saved.encounter : null,
+      encounter: saved.encounter
+        && Object.hasOwn(enemies, saved.encounter.id)
+        && Number.isFinite(saved.encounter.health)
+        && saved.encounter.health > 0
+        && saved.encounter.health <= enemies[saved.encounter.id].health
+        ? saved.encounter
+        : null,
       battleLog: Array.isArray(saved.battleLog) ? saved.battleLog.slice(0, 12) : [],
     };
     const savedProgressionVersion = Number.isInteger(saved.progressionVersion) ? saved.progressionVersion : 0;
@@ -530,6 +564,8 @@ function equipmentStats(equippedItems = state.equipped) {
     damageBonus: items.reduce((sum, item) => sum + (item.damageBonus || 0), 0),
     aim: items.reduce((sum, item) => sum + (item.aim || 0), 0),
     dodge: items.reduce((sum, item) => sum + (item.dodge || 0), 0),
+    jobXpBonus: 0,
+    jobMoneyBonus: 0,
   };
   for (const [id, set] of Object.entries(gearSets)) {
     const pieces = items.filter((item) => item.set === id).length;
@@ -755,10 +791,9 @@ function renderInventory() {
     const title = document.createElement("b");
     title.textContent = `${set.name} · ${pieces}/4`;
     const bonus = document.createElement("small");
-    const active = [];
-    if (pieces >= set.pieceThreshold) active.push(`2-piece: ${formatSetStats(set.twoPiece)}`);
-    if (pieces >= 4) active.push(`4-piece: ${formatSetStats(set.fullSet)}`);
-    bonus.textContent = active.length ? active.join(" · ") : `Wear ${set.pieceThreshold} pieces to activate set bonus`;
+    const bonuses = [`2-piece: ${formatSetStats(set.twoPiece)}`];
+    if (Object.keys(set.fullSet).length) bonuses.push(`4-piece: ${formatSetStats(set.fullSet)}`);
+    bonus.textContent = bonuses.join(" · ");
     row.append(title, bonus);
     setSummary.append(row);
   }
@@ -766,7 +801,7 @@ function renderInventory() {
 
 function formatSetStats(stats) {
   return Object.entries(stats).map(([key, value]) => {
-    const labels = { armor: "armor", damageBonus: "damage", aim: "aim", dodge: "dodge" };
+    const labels = { armor: "armor", damageBonus: "damage", aim: "aim", dodge: "dodge", jobXpBonus: "job XP", jobMoneyBonus: "job pay" };
     const suffix = key === "armor" ? "" : "%";
     return `+${value}${suffix} ${labels[key]}`;
   }).join(", ");
@@ -790,7 +825,10 @@ function jobDropSummary(job) {
   const supplies = job.supplies.map((id) => itemInfo(id).name).join(", ");
   const rare = job.rare.map((id) => gear[id].name).join(", ");
   const fine = job.fine.map((id) => gear[id].name).join(", ");
-  return `Materials: ${raw} · Supply 15%: ${supplies} · Rare 3%: ${rare} · Fine 2%: ${fine}`;
+  const collectible = job.collectibleDrop
+    ? ` · Rare set ${Math.round(job.collectibleDrop.chance * 1000) / 10}%: ${job.collectibleDrop.items.map((id) => gear[id].name).join(", ")}`
+    : "";
+  return `Materials: ${raw} · Supply 15%: ${supplies} · Rare 3%: ${rare} · Fine 2%: ${fine}${collectible}`;
 }
 
 function renderJobs() {
@@ -1433,9 +1471,11 @@ function renderBattle() {
   $("#enemy-health-bar").style.width = enemy ? `${Math.max(0, encounter.health) / enemy.health * 100}%` : "0%";
   $("#battle-player-health").textContent = `${state.health} / 100`;
   $("#battle-health-bar").style.width = `${state.health}%`;
-  $("#attack-button").disabled = !encounter || state.health <= 0;
+  $("#attack-button").disabled = !encounter || state.health <= 0 || state.energy < COMBAT_ENERGY_COST;
   $("#retreat-button").disabled = !encounter;
-  $("#attack-button").textContent = encounter ? "Strike" : "Choose a foe";
+  $("#attack-button").textContent = encounter
+    ? state.energy < COMBAT_ENERGY_COST ? `Need ${COMBAT_ENERGY_COST} energy` : `Strike · ${COMBAT_ENERGY_COST} energy`
+    : "Choose a foe";
   const log = $("#battle-log");
   log.replaceChildren();
   const entries = state.battleLog.length ? state.battleLog : ["Wind stirs the sagebrush."];
@@ -1478,8 +1518,11 @@ function render() {
   $("#route-description").textContent = routes[state.route].description;
   $("#explore-button").disabled = state.energy < routes[state.route].cost || Boolean(state.activeJob);
   $("#explore-button").title = state.activeJob ? "Finish your current job before heading out." : state.energy < routes[state.route].cost ? "Rest at the saloon to get more energy." : "";
-  $("#rest-button").disabled = state.money < 6 || (state.energy >= 100 && state.health >= 100) || Boolean(state.activeJob);
-  $("#day-button").disabled = Boolean(state.activeJob || state.encounter);
+  $("#rest-button").disabled = state.money < 6 || (state.energy >= 100 && state.health >= 100) || Boolean(state.activeJob || state.encounter);
+  $("#day-button").disabled = Boolean(state.activeJob && state.activeJob.finishesAt > Date.now());
+  $("#day-button").title = state.activeJob && state.activeJob.finishesAt > Date.now()
+    ? "Finish your current job before turning in for the night."
+    : "";
   renderInventory();
   renderRecipes();
   renderShop();
@@ -1544,7 +1587,21 @@ function dailyBonus() {
 }
 
 function giveJobDrop(job) {
-  const roll = Math.random();
+  let roll = Math.random();
+  if (job.collectibleDrop) {
+    const { chance, items } = job.collectibleDrop;
+    if (roll < chance) {
+      const id = items[Math.floor(Math.random() * items.length)];
+      if (countItem(id) > 0) {
+        const salvage = Math.max(1, Math.floor(job.reward * 0.25));
+        state.money += salvage;
+        return `A duplicate ${gear[id].name} was sold for $${salvage}.`;
+      }
+      addItem(id);
+      return `A rare set piece! You found ${gear[id].name}.`;
+    }
+    roll = (roll - chance) / (1 - chance);
+  }
   if (roll < JOB_DROP_CHANCES.rare) {
     const rareId = (job.rare || ["lucky-spur"])[Math.floor(Math.random() * (job.rare || ["lucky-spur"]).length)];
     addItem(rareId);
@@ -1595,15 +1652,18 @@ function finishJob() {
   state.activeJob = null;
   state.jobsDone.push(id);
   state.dailyProgress.jobs += 1;
-  state.money += job.reward;
+  const rewards = equipmentStats();
+  const jobReward = Math.round(job.reward * (1 + rewards.jobMoneyBonus / 100));
+  const jobXp = Math.round(job.xp * (1 + rewards.jobXpBonus / 100));
+  state.money += jobReward;
   state.stats.jobsCompleted += 1;
   state.stats.jobsById[id] = (state.stats.jobsById[id] || 0) + 1;
-  gainExperience(job.xp);
+  gainExperience(jobXp);
   const drop = giveJobDrop(job);
-  addNote(`Finished "${job.name}" for $${job.reward}. ${drop}`);
+  addNote(`Finished "${job.name}" for $${jobReward} and ${jobXp} XP. ${drop}`);
   updateMissions();
   claimDailyBonus();
-  showToast(`Job complete: ${job.name}. ${drop}`);
+  showToast(`Job complete: ${job.name}. +$${jobReward}, +${jobXp} XP. ${drop}`);
   saveState();
   render();
 }
@@ -1868,7 +1928,7 @@ function buyStock(id) {
 }
 
 function rest() {
-  if (state.activeJob || state.money < 6 || (state.energy >= 100 && state.health >= 100)) return;
+  if (state.activeJob || state.encounter || state.money < 6 || (state.energy >= 100 && state.health >= 100)) return;
   state.money -= 6;
   const recovered = Math.min(30, 100 - state.energy);
   const healed = Math.min(10, 100 - state.health);
@@ -1881,7 +1941,17 @@ function rest() {
 }
 
 function startNewDay() {
-  if (state.activeJob || state.encounter) return;
+  if (state.activeJob) {
+    if (state.activeJob.finishesAt > Date.now()) return;
+    window.clearInterval(jobTimer);
+    jobTimer = null;
+    finishJob();
+  }
+  if (state.encounter) {
+    const enemy = enemies[state.encounter.id];
+    if (enemy) addBattleNote(`You left ${enemy.name} behind when you turned in for the night.`);
+    state.encounter = null;
+  }
   claimDailyBonus();
   if (!state.questClaimed) {
     const missing = currentDailyTasks()
@@ -2001,17 +2071,22 @@ function attack() {
   const encounter = state.encounter;
   const enemy = encounter && enemies[encounter.id];
   if (!enemy || state.health <= 0) return;
+  if (state.energy < COMBAT_ENERGY_COST) {
+    showToast(`You need ${COMBAT_ENERGY_COST} energy to strike. Retreat or rest before fighting again.`);
+    return;
+  }
+  state.energy -= COMBAT_ENERGY_COST;
   const weapon = gear[state.equipped.weapon];
   const stats = equipmentStats();
   const hitChance = Math.min(98, Math.max(55, 90 + stats.aim - enemy.evasion));
   if (Math.random() * 100 >= hitChance) {
-    addBattleNote(`Your shot misses (${hitChance}% hit chance).`);
+    addBattleNote(`Your shot misses (${hitChance}% hit chance). -${COMBAT_ENERGY_COST} energy.`);
   } else {
     const damageRange = weapon?.damage || [1, 2];
     const baseDamage = Math.floor(Math.random() * (damageRange[1] - damageRange[0] + 1)) + damageRange[0];
     const damage = Math.max(1, Math.round(baseDamage * (1 + stats.damageBonus / 100)));
     encounter.health = Math.max(0, encounter.health - damage);
-    addBattleNote(`You hit for ${damage} damage (${damageRange[0]}-${damageRange[1]} base, +${stats.damageBonus}% bonus).`);
+    addBattleNote(`You hit for ${damage} damage (${damageRange[0]}-${damageRange[1]} base, +${stats.damageBonus}% bonus). -${COMBAT_ENERGY_COST} energy.`);
   }
   if (encounter.health <= 0) {
     winFight(enemy);
@@ -2022,9 +2097,10 @@ function attack() {
   if (Math.random() * 100 < stats.dodge) {
     addBattleNote(`You dodge ${enemy.name}'s attack (${stats.dodge}% dodge).`);
   } else {
-    const incoming = Math.max(1, enemy.attack - stats.armor);
+    const enemyAttack = Math.ceil(enemy.attack * 1.25);
+    const incoming = Math.max(1, enemyAttack - Math.floor(stats.armor / 2));
     state.health = Math.max(0, state.health - incoming);
-    addBattleNote(`${enemy.name} hits for ${incoming} damage after ${stats.armor} armor.`);
+    addBattleNote(`${enemy.name} hits for ${incoming} damage (${enemyAttack} attack, ${stats.armor} armor).`);
   }
   if (state.health <= 0) {
     state.encounter = null;
