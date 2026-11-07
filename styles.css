@@ -311,6 +311,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #dcb875; outline-offs
 .battle-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .battle-header .eyebrow { margin: 0; }
 .enemy-state { color: #8e6043; font: 8px var(--mono); }
+.knockout-message { margin-top: 12px; padding: 14px 16px; border: 2px solid #8c241d; background: #a52d25; color: #fff7f2; font-size: 13px; font-weight: 700; line-height: 1.55; box-shadow: 0 3px 12px #75201935; }
+.knockout-message[hidden] { display: none; }
 .battle-card h3 { margin: 11px 0 5px; font: 19px var(--display), Georgia, serif; font-weight: 400; }
 .battle-card > p { min-height: 32px; margin: 0 0 17px; color: #776d60; font-size: 10px; line-height: 1.6; }
 .battle-health { margin-top: 12px; }
@@ -326,6 +328,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #dcb875; outline-offs
 .battle-log { display: grid; gap: 6px; max-height: 120px; overflow: auto; margin: 14px 0 0; padding: 11px 0 0; border-top: 1px solid #ded5c7; color: #766c60; font-size: 9px; line-height: 1.5; list-style: none; }
 .battle-log li::before { margin-right: 7px; color: #ac8552; content: "✳"; }
 .job-drops { display: block; margin-top: 6px; color: #8d795c; font: 8px/1.5 var(--mono); }
+.job-penalty { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #a52d25; background: #f3dfd8; color: #79251f; font-size: 10px; font-weight: 600; line-height: 1.5; }
+.job-penalty[hidden] { display: none; }
 .job-card { grid-template-columns: 41px minmax(0, 1fr) 126px; }
 .job-info { min-width: 0; }
 .job-info .job-drops { max-width: 660px; }

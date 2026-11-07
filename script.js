@@ -1,6 +1,7 @@
 const SAVE_KEY = "dust-and-daybreak-save-v2";
 const JOB_DURATION = 60_000;
 const COMBAT_ENERGY_COST = 8;
+const KNOCKDOWN_JOB_PENALTY = 3;
 const JOB_DROP_CHANCES = { rare: 0.03, supply: 0.15, materials: 0.8, fine: 0.02 };
 const EXTRA_MATERIAL_CHANCE = 0.42;
 const materials = {
@@ -342,7 +343,7 @@ function freshState() {
   return {
     progressionVersion: 3,
     money: 85, energy: 70, health: 100, xp: 0, level: 1, day: 1, jobsDone: [],
-    route: "creek", questClaimed: false, dailyProgress: freshDailyProgress(), activeJob: null, encounter: null, battleLog: [],
+    route: "creek", questClaimed: false, dailyProgress: freshDailyProgress(), activeJob: null, encounter: null, battleLog: [], knockoutMessage: "", knockoutJobsRemaining: 0,
     inventory: [
       { id: "old-revolver", quantity: 1 },
       { id: "patched-coat", quantity: 1 },
@@ -413,6 +414,10 @@ function loadState() {
         ? saved.encounter
         : null,
       battleLog: Array.isArray(saved.battleLog) ? saved.battleLog.slice(0, 12) : [],
+      knockoutMessage: typeof saved.knockoutMessage === "string" ? saved.knockoutMessage : "",
+      knockoutJobsRemaining: Number.isInteger(saved.knockoutJobsRemaining)
+        ? Math.min(KNOCKDOWN_JOB_PENALTY, Math.max(0, saved.knockoutJobsRemaining))
+        : initial.knockoutJobsRemaining,
     };
     const savedProgressionVersion = Number.isInteger(saved.progressionVersion) ? saved.progressionVersion : 0;
     if (savedProgressionVersion < 3) {
@@ -834,6 +839,11 @@ function jobDropSummary(job) {
 function renderJobs() {
   const list = $("#job-list");
   list.replaceChildren();
+  const penaltyNotice = $("#job-penalty");
+  penaltyNotice.hidden = state.knockoutJobsRemaining <= 0;
+  penaltyNotice.textContent = state.knockoutJobsRemaining > 0
+    ? `Still shaken from the knockout: ${state.knockoutJobsRemaining} job${state.knockoutJobsRemaining === 1 ? "" : "s"} at 50% pay and XP. Materials and item drops are unaffected.`
+    : "";
   const available = Object.entries(jobs).filter(([, job]) => job.level <= state.level && (job.chapter === undefined || state.story.chapter >= job.chapter));
   $("#jobs-count").textContent = `${state.jobsDone.length} / ${maximumJobs()} JOBS · ${available.length} UNLOCKED`;
 
@@ -1461,6 +1471,9 @@ function renderBattle() {
 
   const encounter = state.encounter;
   const enemy = encounter ? enemies[encounter.id] : null;
+  const knockout = $("#knockout-message");
+  knockout.hidden = state.health > 0 || !state.knockoutMessage;
+  knockout.textContent = state.knockoutMessage;
   $("#battle-title").textContent = enemy ? enemy.name : "The trail is quiet.";
   $("#battle-description").textContent = enemy
     ? `${enemy.kind} · Victory earns $${enemy.reward} and ${enemy.xp} XP. ${enemy.purpose}`
@@ -1653,14 +1666,18 @@ function finishJob() {
   state.jobsDone.push(id);
   state.dailyProgress.jobs += 1;
   const rewards = equipmentStats();
-  const jobReward = Math.round(job.reward * (1 + rewards.jobMoneyBonus / 100));
-  const jobXp = Math.round(job.xp * (1 + rewards.jobXpBonus / 100));
+  const jobPenaltyActive = state.knockoutJobsRemaining > 0;
+  const rewardMultiplier = jobPenaltyActive ? 0.5 : 1;
+  const jobReward = Math.round(job.reward * (1 + rewards.jobMoneyBonus / 100) * rewardMultiplier);
+  const jobXp = Math.round(job.xp * (1 + rewards.jobXpBonus / 100) * rewardMultiplier);
+  if (jobPenaltyActive) state.knockoutJobsRemaining -= 1;
   state.money += jobReward;
   state.stats.jobsCompleted += 1;
   state.stats.jobsById[id] = (state.stats.jobsById[id] || 0) + 1;
   gainExperience(jobXp);
   const drop = giveJobDrop(job);
-  addNote(`Finished "${job.name}" for $${jobReward} and ${jobXp} XP. ${drop}`);
+  const penaltyNote = jobPenaltyActive ? " The knockdown left you working at half pay and XP." : "";
+  addNote(`Finished "${job.name}" for $${jobReward} and ${jobXp} XP.${penaltyNote} ${drop}`);
   updateMissions();
   claimDailyBonus();
   showToast(`Job complete: ${job.name}. +$${jobReward}, +${jobXp} XP. ${drop}`);
@@ -1969,6 +1986,7 @@ function startNewDay() {
   const actualHealth = Math.min(healthRecovered, 100 - state.health);
   state.energy = Math.min(100, state.energy + energyRecovered);
   state.health = Math.min(100, state.health + healthRecovered);
+  state.knockoutMessage = "";
   state.jobsDone = [];
   state.questClaimed = false;
   state.dailyProgress = freshDailyProgress();
@@ -2105,9 +2123,16 @@ function attack() {
   if (state.health <= 0) {
     state.encounter = null;
     state.health = 0;
-    addBattleNote("You were driven from the gulch. Ada will patch you up for $20.");
-    addNote("The gulch got the better of you. Rest at the Lantern to recover.");
-    showToast("Knocked out! The saloon can patch you up for $20.");
+    const stolenPercent = 5 + Math.floor(Math.random() * 11);
+    const stolenMoney = Math.floor(state.money * stolenPercent / 100);
+    state.knockoutJobsRemaining = Math.max(state.knockoutJobsRemaining, KNOCKDOWN_JOB_PENALTY);
+    state.money -= stolenMoney;
+    state.knockoutMessage = stolenMoney
+      ? `KNOCKED OUT! You passed out in an alley. Someone made off with $${stolenMoney} (${stolenPercent}% of your cash). Your next ${state.knockoutJobsRemaining} jobs pay and award half XP. Ada can patch you up for $20, or sleep to recover.`
+      : `KNOCKED OUT! You passed out in an alley. No money was taken. Your next ${state.knockoutJobsRemaining} jobs pay and award half XP. Ada can patch you up for $20, or sleep to recover.`;
+    addBattleNote(`You were knocked out. A passerby stole $${stolenMoney} (${stolenPercent}% of your cash before the loss). Ada will patch you up for $20.`);
+    addNote(state.knockoutMessage);
+    showToast(`Knocked out! You lost $${stolenMoney}. Ada can patch you up for $20.`);
   }
   saveState();
   render();
@@ -2131,6 +2156,7 @@ function restAtZeroHealth() {
   }
   state.money -= 20;
   state.health = 40;
+  state.knockoutMessage = "";
   addNote("Ada patched you up and charged $20.");
   showToast("Back on your feet. Take care out there.");
   saveState();
