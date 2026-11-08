@@ -1,5 +1,7 @@
 const SAVE_KEY = "dust-and-daybreak-save-v2";
 const JOB_DURATION = 60_000;
+const TRAIL_DURATION = 15_000;
+const SLEEP_COOLDOWN = 120_000;
 const COMBAT_ENERGY_COST = 8;
 const KNOCKDOWN_JOB_PENALTY = 3;
 const JOB_DROP_CHANCES = { rare: 0.03, supply: 0.15, materials: 0.8, fine: 0.02 };
@@ -354,6 +356,8 @@ function freshState() {
     claimedMissions: [],
     homestead: { landClaimed: false, cabin: 0, buildings: [] },
     story: { chapter: 0, completed: [] },
+    activeTrail: null,
+    lastSleptAt: null,
   };
 }
 
@@ -406,6 +410,16 @@ function loadState() {
       activeJob: saved.activeJob && Object.hasOwn(jobs, saved.activeJob.id) && Number.isFinite(saved.activeJob.finishesAt)
         ? { ...saved.activeJob, startedAt: Number.isFinite(saved.activeJob.startedAt) ? saved.activeJob.startedAt : saved.activeJob.finishesAt - JOB_DURATION }
         : null,
+      activeTrail: saved.activeTrail
+        && Object.hasOwn(routes, saved.activeTrail.route)
+        && Number.isFinite(saved.activeTrail.finishesAt)
+        ? {
+          route: saved.activeTrail.route,
+          startedAt: Number.isFinite(saved.activeTrail.startedAt) ? saved.activeTrail.startedAt : saved.activeTrail.finishesAt - TRAIL_DURATION,
+          finishesAt: saved.activeTrail.finishesAt,
+        }
+        : null,
+      lastSleptAt: Number.isFinite(saved.lastSleptAt) ? saved.lastSleptAt : null,
       encounter: saved.encounter
         && Object.hasOwn(enemies, saved.encounter.id)
         && Number.isFinite(saved.encounter.health)
@@ -448,6 +462,7 @@ const $ = (selector) => document.querySelector(selector);
 const toast = $("#toast");
 let toastTimer;
 let jobTimer;
+let trailTimer;
 let saveWarningShown = false;
 
 function showToast(message) {
@@ -1518,8 +1533,8 @@ function render() {
     const active = state.activeJob?.id === id;
     const activeSeconds = active ? Math.ceil(Math.max(0, state.activeJob.finishesAt - Date.now()) / 1000) : 0;
     const activeTime = `${String(Math.floor(activeSeconds / 60)).padStart(2, "0")}:${String(activeSeconds % 60).padStart(2, "0")}`;
-    button.disabled = completed || state.jobsDone.length >= jobLimit || Boolean(state.activeJob);
-    button.textContent = active ? `Working… ${activeTime}` : completed ? "Done for today" : state.jobsDone.length >= jobLimit ? "Board is clear" : state.activeJob ? "Another job in progress" : "Take the job →";
+    button.disabled = completed || state.jobsDone.length >= jobLimit || Boolean(state.activeJob || state.activeTrail);
+    button.textContent = active ? `Working… ${activeTime}` : completed ? "Done for today" : state.jobsDone.length >= jobLimit ? "Board is clear" : state.activeJob || state.activeTrail ? "Another activity in progress" : "Take the job →";
     card.classList.toggle("completed", completed);
     card.classList.toggle("job-active", active);
     if (!active) card.style.removeProperty("--job-progress");
@@ -1529,13 +1544,20 @@ function render() {
 
   $("#route-title").textContent = routes[state.route].name;
   $("#route-description").textContent = routes[state.route].description;
-  $("#explore-button").disabled = state.energy < routes[state.route].cost || Boolean(state.activeJob);
-  $("#explore-button").title = state.activeJob ? "Finish your current job before heading out." : state.energy < routes[state.route].cost ? "Rest at the saloon to get more energy." : "";
-  $("#rest-button").disabled = state.money < 6 || (state.energy >= 100 && state.health >= 100) || Boolean(state.activeJob || state.encounter);
-  $("#day-button").disabled = Boolean(state.activeJob && state.activeJob.finishesAt > Date.now());
-  $("#day-button").title = state.activeJob && state.activeJob.finishesAt > Date.now()
-    ? "Finish your current job before turning in for the night."
-    : "";
+  const trailButton = $("#explore-button");
+  const trailSeconds = state.activeTrail ? Math.ceil(Math.max(0, state.activeTrail.finishesAt - Date.now()) / 1000) : 0;
+  document.querySelectorAll("[data-route]").forEach((button) => {
+    button.disabled = Boolean(state.activeTrail);
+  });
+  trailButton.disabled = state.energy < routes[state.route].cost || Boolean(state.activeJob || state.activeTrail);
+  trailButton.textContent = state.activeTrail ? `On ${routes[state.activeTrail.route].name}… 00:${String(trailSeconds).padStart(2, "0")}` : "Head out →";
+  trailButton.title = state.activeTrail ? "You'll be back when the trail timer runs out."
+    : state.activeJob ? "Finish your current job before heading out."
+      : state.energy < routes[state.route].cost ? "Rest at the saloon to get more energy." : "";
+  $("#rest-button").disabled = state.encounter
+    ? false
+    : state.money < 6 || (state.energy >= 100 && state.health >= 100) || Boolean(state.activeJob || state.activeTrail);
+  updateSleepButton();
   renderInventory();
   renderRecipes();
   renderShop();
@@ -1706,34 +1728,34 @@ function updateJobTimer() {
   }
 }
 
-function takeJob(id) {
-  const job = jobs[id];
-  if (!job || job.level > state.level || (job.chapter !== undefined && state.story.chapter < job.chapter) || state.jobsDone.includes(id) || state.jobsDone.length >= maximumJobs() || state.activeJob) return;
-  if (state.energy < job.cost) {
-    showToast("You're running low. Take a breather at the saloon first.");
-    return;
+function updateSleepButton() {
+  const button = $("#day-button");
+  const remaining = Math.max(0, (state.lastSleptAt || 0) + SLEEP_COOLDOWN - Date.now());
+  const activityInProgress = Boolean(state.activeTrail || (state.activeJob && state.activeJob.finishesAt > Date.now()));
+  button.disabled = activityInProgress || remaining > 0;
+  if (activityInProgress) {
+    button.textContent = "Finish your current activity first";
+    button.title = "Wait until your current activity is complete before sleeping.";
+  } else if (remaining > 0) {
+    const seconds = Math.ceil(remaining / 1000);
+    button.textContent = `Sleep · available in ${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    button.title = "You can sleep again when the cooldown ends.";
+  } else {
+    button.textContent = "Sleep · free · +60 energy";
+    button.title = "";
   }
-  state.energy -= job.cost;
-  state.activeJob = { id, startedAt: Date.now(), finishesAt: Date.now() + JOB_DURATION };
-  addNote(`Started "${job.name}". The work will take about one minute.`);
-  showToast(`You're on the clock: ${job.name}.`);
-  saveState();
-  render();
-  updateJobTimer();
-  jobTimer = window.setInterval(updateJobTimer, 250);
 }
 
-function explore() {
-  const route = routes[state.route];
-  if (state.activeJob) return;
-  if (state.energy < route.cost) {
-    showToast("Not quite enough energy for that trail. Rest up first.");
-    return;
-  }
-  state.energy -= route.cost;
+function finishTrail() {
+  const trail = state.activeTrail;
+  if (!trail) return;
+  window.clearInterval(trailTimer);
+  trailTimer = null;
+  state.activeTrail = null;
   state.dailyProgress.explorations += 1;
   state.stats.explorations += 1;
   gainExperience(8);
+  const route = routes[trail.route];
   const roll = Math.random();
   let message;
   if (roll < route.danger) {
@@ -1759,6 +1781,57 @@ function explore() {
   showToast(message);
   saveState();
   render();
+}
+
+function updateTrailTimer() {
+  if (!state.activeTrail) {
+    window.clearInterval(trailTimer);
+    trailTimer = null;
+    updateSleepButton();
+    return;
+  }
+  if (state.activeTrail.finishesAt <= Date.now()) {
+    finishTrail();
+    return;
+  }
+  const seconds = Math.ceil((state.activeTrail.finishesAt - Date.now()) / 1000);
+  $("#explore-button").textContent = `On ${routes[state.activeTrail.route].name}… 00:${String(seconds).padStart(2, "0")}`;
+  updateSleepButton();
+}
+
+function takeJob(id) {
+  const job = jobs[id];
+  if (!job || job.level > state.level || (job.chapter !== undefined && state.story.chapter < job.chapter) || state.jobsDone.includes(id) || state.jobsDone.length >= maximumJobs() || state.activeJob || state.activeTrail) return;
+  if (state.energy < job.cost) {
+    showToast("You're running low. Take a breather at the saloon first.");
+    return;
+  }
+  state.energy -= job.cost;
+  state.activeJob = { id, startedAt: Date.now(), finishesAt: Date.now() + JOB_DURATION };
+  addNote(`Started "${job.name}". The work will take about one minute.`);
+  showToast(`You're on the clock: ${job.name}.`);
+  saveState();
+  render();
+  updateJobTimer();
+  jobTimer = window.setInterval(updateJobTimer, 250);
+}
+
+function explore() {
+  const route = routes[state.route];
+  if (state.activeJob || state.activeTrail) return;
+  if (state.energy < route.cost) {
+    showToast("Not quite enough energy for that trail. Rest up first.");
+    return;
+  }
+  state.energy -= route.cost;
+  const now = Date.now();
+  state.activeTrail = { route: state.route, startedAt: now, finishesAt: now + TRAIL_DURATION };
+  addNote(`Headed out on ${route.name}. You'll be back in 15 seconds.`);
+  showToast(`You're out on ${route.name}.`);
+  saveState();
+  render();
+  updateTrailTimer();
+  trailTimer = window.setInterval(updateTrailTimer, 250);
 }
 
 function equipItem(id) {
@@ -1945,7 +2018,11 @@ function buyStock(id) {
 }
 
 function rest() {
-  if (state.activeJob || state.encounter || state.money < 6 || (state.energy >= 100 && state.health >= 100)) return;
+  if (state.encounter) {
+    showToast("You can't take a breather while you're in combat.");
+    return;
+  }
+  if (state.activeJob || state.activeTrail || state.money < 6 || (state.energy >= 100 && state.health >= 100)) return;
   state.money -= 6;
   const recovered = Math.min(30, 100 - state.energy);
   const healed = Math.min(10, 100 - state.health);
@@ -1958,12 +2035,19 @@ function rest() {
 }
 
 function startNewDay() {
+  const cooldownRemaining = Math.max(0, (state.lastSleptAt || 0) + SLEEP_COOLDOWN - Date.now());
+  if (cooldownRemaining > 0) {
+    const seconds = Math.ceil(cooldownRemaining / 1000);
+    showToast(`You can sleep again in ${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}.`);
+    return;
+  }
   if (state.activeJob) {
     if (state.activeJob.finishesAt > Date.now()) return;
     window.clearInterval(jobTimer);
     jobTimer = null;
     finishJob();
   }
+  if (state.activeTrail) return;
   if (state.encounter) {
     const enemy = enemies[state.encounter.id];
     if (enemy) addBattleNote(`You left ${enemy.name} behind when you turned in for the night.`);
@@ -1979,6 +2063,7 @@ function startNewDay() {
       : "The day's bonus was already claimed.");
   }
   state.day += 1;
+  state.lastSleptAt = Date.now();
   const comfort = homesteadComfort();
   const energyRecovered = 60 + Math.min(20, comfort * 4);
   const healthRecovered = 25 + Math.min(15, comfort * 3);
@@ -2227,3 +2312,11 @@ if (state.activeJob) {
   }
 }
 render();
+if (state.activeTrail) {
+  if (state.activeTrail.finishesAt <= Date.now()) finishTrail();
+  else {
+    updateTrailTimer();
+    trailTimer = window.setInterval(updateTrailTimer, 250);
+  }
+}
+window.setInterval(updateSleepButton, 1000);
