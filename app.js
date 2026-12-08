@@ -160,16 +160,19 @@ function optionLabels(id, values) {
   return values.map(value => question.options.find(option => option[0] === value)?.[1] || value);
 }
 
-function warrantyFor(car) {
-  return warrantyPrograms[warrantyByCar[car.id]];
+function warrantyFor(car, now = new Date()) {
+  const warranty = warrantyPrograms[warrantyByCar[car.id]];
+  return warranty?.until && now > new Date(`${warranty.until}T23:59:59`) ? warrantyPrograms[warranty.fallback] : warranty;
 }
 
-function warrantyFit(car) {
+function warrantyFit(car, now = new Date()) {
   const years = Number(answers.warrantyMin);
-  const warranty = warrantyFor(car);
+  const warranty = warrantyFor(car, now);
   if (!years || !warranty) return 'unknown';
   if (warranty.years < years) return 'short';
   if (answers.annualKm && warranty.km && answers.annualKm * years > warranty.km) return 'kilometres';
+  if (answers.annualKm && warranty.initialKm &&
+      Math.min(warranty.initialYears, warranty.initialKm / answers.annualKm) + warranty.extensionYears < years) return 'kilometres';
   return 'meets';
 }
 
@@ -178,7 +181,7 @@ function warrantyDetails(car) {
   if (!warranty) return 'Garanție: nu avem condițiile documentate pentru această configurație; verifică la dealer.';
   const fit = warrantyFit(car);
   const note = fit === 'kilometres'
-    ? ' La kilometrajul anual indicat, limita de kilometri ar putea fi atinsă înaintea duratei preferate.'
+    ? ' La kilometrajul anual indicat, limita de kilometri sau începerea anticipată a extensiei ar putea reduce acoperirea înaintea duratei preferate.'
     : fit === 'short' ? ' Durata maximă documentată este sub preferința ta.' : '';
   return `Garanție: ${warranty.text}${note} <a href="${warranty.source}" target="_blank" rel="noopener noreferrer">Sursa garanției ↗</a>`;
 }
@@ -364,7 +367,7 @@ function renderResults() {
     ${!isUsed && (answers.safety === 'very' || answers.safety === 'priority') ? '<div class="notice"><b>Siguranța este importantă pentru tine:</b> nu avem teste comparabile pentru toate configurațiile actuale, așa că nu o putem include corect în clasament. Ordinea de mai jos nu identifică cea mai sigură mașină.</div>' : ''}
     ${!isUsed && answers.comfort === 'high' ? '<div class="notice"><b>Confortul este important pentru tine:</b> folosim doar câteva dotări documentate, nu măsurători comparabile ale confortului sau zgomotului. Confirmă-le și fă un test-drive.</div>' : ''}
     ${profileNotes().length ? `<div class="notice"><b>Ce înseamnă răspunsurile tale:</b><ul>${profileNotes().map(note => `<li>${note}</li>`).join('')}</ul></div>` : ''}
-    <div class="notice"><b>Important:</b> catalogul este limitat, cu prețuri consultate la 8 decembrie 2026, nu oferte live. Dotările obligatorii sunt filtrate numai unde avem documentare; confirmă configurația, prețul, promoțiile, disponibilitatea și garanția la dealer.</div>
+    <div class="notice"><b>Important:</b> catalogul este limitat, cu prețuri consultate în decembrie 2026, nu oferte live. Dotările obligatorii sunt filtrate numai unde avem documentare; confirmă configurația, prețul, promoțiile, disponibilitatea și garanția la dealer.</div>
     ${expired.length ? `<div class="notice"><b>Prețuri expirate:</b> ${expired.map(car => `<a href="${car.source}" target="_blank" rel="noopener noreferrer">${car.name} · ${car.version}</a>`).join(', ')} nu sunt comparate cu bugetul deoarece nu avem un preț de listă verificat după expirarea ofertei. Cere un preț actual la dealer.</div>` : ''}
     ${content}${relaxationContent}${alternativeContent}
     <div class="limitations"><div><span class="eyebrow">TRANSPARENȚĂ, ÎNAINTE DE TOATE</span><h2>Ce nu putem confirma încă.</h2></div><div><p>Filtrăm după buget, caroserie, parcare, locuri, cutie, motorizări, acces la încărcare, utilizare și dotările obligatorii documentate. Garanția preferată influențează ordinea, nu exclude mașini; prețul unei extensii contra cost nu este inclus în bugetul mașinii. Pentru siguranță, marcăm separat sistemele dorite documentate și pe cele neverificate.</p><p>Nu avem date comparabile pentru siguranța, confortul sau raportul calitate-preț general, deci nu desemnăm un „cel mai bun” la aceste categorii. Testele Euro NCAP istorice sunt context, nu scoruri aplicate automat configurațiilor actuale. Datele despre fiabilitate, garanții, spațiu și remorcare sunt incomplete; absența datelor nu indică lipsa unei dotări sau a unei garanții.</p><p>Estimările de combustibil folosesc prețul introdus de tine și WLTP. Nu calculăm costul anual total. Nici consumul, nici autonomia WLTP nu sunt garantate în trafic real, în special la autostradă.</p></div></div>
