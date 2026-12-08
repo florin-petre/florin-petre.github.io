@@ -1,0 +1,578 @@
+'use strict';
+
+// Prices are reference prices from the linked Romanian market sources, not live offers.
+const cars = [
+  {
+    id: 'duster-tribrid-awd', name: 'Dacia Duster', version: 'Journey tribrid 150 4x4', category: 'GPL', fuelTypes: ['GPL', 'mild hybrid'],
+    engine: '1.2 benzină + GPL, mild hybrid · 150 CP · 4x4', transmission: 'automată', body: 'SUV',
+    price: 29100, consumption: '7,2 l/100 km GPL sau 5,9–6,0 l/100 km benzină · WLTP mixt', seats: 5, size: 'medie', power: 150, towCapacity: 1500,
+    confirmedFeatures: ['awd', 'climate', 'multimedia', 'wirelessCharge'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'parkingSensors', 'driverMonitor', 'isofix'],
+    comfortEquipment: 'Climatizare automată și pilot adaptiv, conform echipării exemplarului.',
+    description: 'SUV cu benzină, GPL și asistență electrică, transmisie automată și tracțiune integrală.',
+    details: 'Tribrid 150 combină motorul 1.2 bi-carburant cu asistență electrică; puntea spate este antrenată electric. Nu necesită încărcare la priză. Journey include climatizare automată și multimedia.',
+    caveat: 'Prețul de listă Journey este din octombrie 2026. Scaunele încălzite nu sunt confirmate pentru acest exemplar; verifică prețul și disponibilitatea la Dacia.',
+    source: 'https://vanzari.dacia.ro/autoturisme-duster-journey-uu1djf01476986052.html', sourceName: 'Dacia România · Duster Journey tribrid 4x4',
+    extraSource: 'https://lumeaauto.ro/masini-noi/dacia-duster/', extraSourceName: 'Lumea Auto · motorizări Duster'
+  },
+  {
+    id: 'mazdacx5-awd', name: 'Mazda CX-5', version: 'Centre-Line 2.5 e-Skyactiv G AWD', category: 'mild hybrid',
+    engine: '2.5 benzină mild hybrid · 141 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 39440, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 141,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'heatedWheel', 'multimedia', 'electricSeats', 'headUp', 'electricTailgate', 'wirelessCharge'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Climatizare automată pe două zone și scaune față încălzite, conform ofertei dealerului.',
+    description: 'SUV cu motor pe benzină de 2,5 litri asistat electric, transmisie automată și tracțiune integrală.',
+    details: 'Centre-Line include navigație, scaun șofer electric, hayon electric și volan încălzit. Prețul de listă este cel al exemplarului cu vopsea opțională.',
+    caveat: 'Exemplarul era în producție; prețul promoțional al dealerului și disponibilitatea trebuie confirmate. Motorul mild hybrid nu se încarcă la priză.',
+    source: 'https://radacini.ro/stoc/detaliu/mazda-cx-5%202026-suv-centre-line%204g-benzina%20mild%20hybrid-awd%20e-skyactiv%20g%202%2c5l/7812899', sourceName: 'Rădăcini · CX-5 Centre-Line AWD'
+  },
+  {
+    id: 'mazdacx5-exclusive-awd', name: 'Mazda CX-5', version: 'Exclusive-Line 2.5 e-Skyactiv G AWD', category: 'mild hybrid',
+    engine: '2.5 benzină mild hybrid · 141 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 41340, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 141,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'heatedWheel', 'multimedia', 'electricSeats', 'headUp', 'electricTailgate', 'wirelessCharge', 'camera360'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Climatizare automată, scaune încălzite față și spate și sistem audio Bose, conform dealerului.',
+    description: 'CX-5 mild hybrid AWD cu echipare Exclusive-Line și transmisie automată.',
+    details: 'Această versiune adaugă, între altele, cameră 360° și scaune încălzite spate. Prețul de listă este pentru exemplarul dealerului.',
+    caveat: 'Prețul de listă depășește 41.000 €. Oferta redusă și disponibilitatea exemplarului trebuie confirmate.',
+    source: 'https://radacini.ro/stoc/detaliu/mazda-cx-5%202026-suv-exclusive-line-benzina%20mild%20hybrid-awd%20e-skyactiv%20g%202%2c5l/7753348', sourceName: 'Rădăcini · CX-5 Exclusive-Line AWD'
+  },
+  {
+    id: 'scross-awd-manual', name: 'Suzuki S-Cross', version: 'Passion 1.4 MHEV manuală ALLGRIP', category: 'mild hybrid',
+    engine: '1.4 benzină mild hybrid · 110 CP · AWD', transmission: 'manuală', body: 'SUV',
+    price: 27710, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'medie', power: 110,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'multimedia'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Climatizare automată pe două zone și scaune față încălzite, conform dealerului.',
+    description: 'Crossover mild hybrid cu tracțiune integrală ALLGRIP și cutie manuală.',
+    details: 'Motor 1.4 de 110 CP, multimedia cu navigație, cameră spate și pilot automat adaptiv.',
+    caveat: 'Prețul este cel de listă al exemplarului, fără reducerea dealerului; verifică disponibilitatea.',
+    source: 'https://radacini.ro/stoc/detaliu/suzuki-s-cross%202026-suv-passion-benzina-1.4%20mhev%20mt%20allgrip/1024082', sourceName: 'Rădăcini · S-Cross Passion ALLGRIP'
+  },
+  {
+    id: 'scross-awd-auto', name: 'Suzuki S-Cross', version: 'Special Edition 1.4 MHEV automată ALLGRIP', category: 'mild hybrid',
+    engine: '1.4 benzină mild hybrid · 110 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 31340, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'medie', power: 110,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'multimedia', 'camera360'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Scaune față încălzite și climatizare automată pe două zone, conform dealerului.',
+    description: 'S-Cross mild hybrid cu transmisie automată și tracțiune integrală ALLGRIP.',
+    details: 'Exemplarul Special Edition include cameră 360°, multimedia cu navigație și pilot adaptiv.',
+    caveat: 'Prețul este cel de listă; verifică stocul și condițiile reducerii cu dealerul.',
+    source: 'https://radacini.ro/stoc/detaliu/suzuki-s-cross%202026-suv-special%20edition-benzina-1.4%20mhev%20at%20allgrip/1032118', sourceName: 'Rădăcini · S-Cross automat ALLGRIP'
+  },
+  {
+    id: 'sportage-petrol-awd', name: 'Kia Sportage', version: 'Urban 1.6 T-GDI 7DCT 180 4x4', category: 'benzină',
+    engine: '1.6 turbo benzină · 180 CP · 4x4', transmission: 'automată', body: 'SUV',
+    price: 36664, consumption: '7,405–7,947 l/100 km · WLTP mixt', seats: 5, size: 'mare', power: 180, bootLitres: 591,
+    confirmedFeatures: ['awd', 'multimedia'], confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'parkingSensors', 'driverMonitor'],
+    description: 'SUV pe benzină cu cutie automată și tracțiune integrală.',
+    details: 'Echiparea Urban include multimedia și cameră spate. Dealerul listează separat pachetele de climă și iarnă.',
+    caveat: 'Nu presupunem că opționalele climatizare automată sau scaune încălzite sunt incluse în preț; confirmă la dealer.',
+    source: 'https://stocuri.kia.ro/kia-sportage-pe-1-6-t-gdi-hp-7dct-180-cp-4x4-urban-my27-ID2336', sourceName: 'Kia România · Sportage benzină 4x4'
+  },
+  {
+    id: 'sportage-hev-awd', name: 'Kia Sportage', version: 'Urban 1.6 T-GDI HEV 239 4x4', category: 'full hybrid',
+    engine: '1.6 full hybrid · 239 CP · 4x4', transmission: 'automată', body: 'SUV',
+    price: 40089, consumption: '6,140–6,617 l/100 km · WLTP mixt', seats: 5, size: 'mare', power: 239, bootLitres: 587, towCapacity: 1510,
+    confirmedFeatures: ['awd', 'climate', 'multimedia'], confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'parkingSensors', 'driverMonitor'],
+    comfortEquipment: 'Climatizare automată pe două zone și pilot automat adaptiv, conform ofertei Kia.',
+    description: 'SUV full hybrid, automat și 4x4, fără încărcare la priză.',
+    details: 'Sistem hibrid de 239 CP, cameră spate și climatizare automată. Portbagajul este indicat la 587 l.',
+    caveat: 'Pachetul de iarnă cu scaune încălzite este listat separat; confirmă includerea lui în preț și disponibilitatea.',
+    source: 'https://stocuri.kia.ro/kia-sportage-pe-1-6-t-gdi-hev-6at-239-cp-4x4-urban-my27-ID2951', sourceName: 'Kia România · Sportage HEV 4x4'
+  },
+  {
+    id: 'kodiaq-diesel-awd', name: 'Škoda Kodiaq', version: 'Selection 2.0 TDI DSG 4x4', category: 'diesel',
+    engine: '2.0 diesel · 193 CP · 4x4', transmission: 'automată', body: 'SUV',
+    price: 42449.73, consumption: '6,0 l/100 km · WLTP mixt', energyRate: 6, energyUnit: 'litru motorină', seats: 5, size: 'mare', power: 193,
+    confirmedFeatures: ['awd'],
+    description: 'SUV diesel cu transmisie DSG și tracțiune integrală.',
+    details: 'Motor 2.0 TDI de 193 CP; prețul este cel indicat pentru un vehicul de stoc Selection.',
+    caveat: 'Dotările și numărul exact de locuri nu sunt confirmate în catalog; verifică oferta vehiculului la dealer.',
+    source: 'https://shop.skoda.ro/search/car/C-2025-0796889-RO', sourceName: 'Škoda România · Kodiaq diesel 4x4'
+  },
+  {
+    id: 'rav4-hev-awd', name: 'Toyota RAV4', version: 'Comfort 2.5 Hybrid AWD', category: 'full hybrid',
+    engine: '2.5 full hybrid · 194 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 44985.38, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 194,
+    confirmedFeatures: ['awd'],
+    description: 'SUV full hybrid cu transmisie automată și tracțiune integrală.',
+    details: 'Sistem hibrid de 194 CP și echipare Comfort, conform listei Toyota pentru generația NG25.',
+    caveat: 'Preț recomandat din lista Toyota pentru decembrie 2026; confirmă echiparea și oferta la dealer.',
+    source: 'https://valcea.toyota.ro/wp-content/uploads/2026/12/Preturi_Toyota_RAV4-HYBRID_PLUG-IN-HYBRID-NG25_2026_V.12.pdf', sourceName: 'Toyota Vâlcea · listă RAV4 decembrie 2026'
+  },
+  {
+    id: 'forester-awd', name: 'Subaru Forester', version: 'Free 2.0 e-Boxer AWD', category: 'mild hybrid',
+    engine: '2.0 benzină e-Boxer mild hybrid · 136 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 41500, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 136,
+    confirmedFeatures: ['awd'],
+    description: 'SUV mild hybrid cu motor boxer, cutie Lineartronic și tracțiune integrală.',
+    details: 'Motor termic de 136 CP asistat electric; prețul este cel de listă pentru Free.',
+    caveat: 'Dotările echipării Free trebuie confirmate. Prețul promoțional este afișat separat de Subaru, dar fără termen explicit; confirmă condițiile la dealer.',
+    source: 'https://subarumotors.ro/modele/forester/preturi-specificatii-forester/', sourceName: 'Subaru Motors · preț și specificații Forester'
+  },
+  {
+    id: 'mazdacx60-phev-awd', name: 'Mazda CX-60', version: 'Homura 2.5 PHEV AWD', category: 'plug-in hybrid',
+    engine: '2.5 plug-in hybrid · 327 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 62790, consumption: 'autonomia electrică: verifică fișa vehiculului', seats: 5, size: 'mare', power: 327,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'heatedWheel', 'ventilated', 'multimedia', 'electricSeats', 'headUp', 'electricTailgate'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns'],
+    comfortEquipment: 'Scaune față încălzite și ventilate și climatizare automată pe două zone.',
+    description: 'SUV plug-in hybrid cu transmisie automată, 327 CP și tracțiune integrală.',
+    details: 'Echiparea Homura a exemplarului include scaune electrice, hayon electric și pilot adaptiv.',
+    caveat: 'Prețul este cel de listă al exemplarului. Reducerea și disponibilitatea trebuie confirmate; bateria se încarcă la priză.',
+    source: 'https://radacini.ro/stoc/detaliu/mazda-cx-60%20ipm-3-suv-homura%20blop-benzina%20plug-in%20hybrid-2.5l%20e-skyactiv%20phev%20327ps%208at%20awd/7779286', sourceName: 'Rădăcini · CX-60 plug-in AWD'
+  },
+  {
+    id: 'logan', name: 'Dacia Logan', version: 'essential TCe 100', category: 'benzină', engine: '1.0 turbo benzină · 100 CP', transmission: 'manuală', body: 'sedan',
+    price: 15050, referenceUntil: '2026-12-31', consumption: '5,1 l/100 km · WLTP mixt', energyRate: 5.1, energyUnit: 'litru benzină', seats: 5, size: 'mică', power: 100,
+    confirmedSafety: ['aeb', 'lane', 'parkingSensors'], missingFeatures: ['awd', 'climate'],
+    description: 'Sedan pe benzină, cu cutie manuală și tracțiune față.',
+    details: 'Echiparea essential TCe 100 include frânare automată de urgență și senzori de parcare spate, conform configuratorului.',
+    caveat: 'Prețul include reducere comercială valabilă până la 31.12.2026; confirmă prețul actual și dotările la dealer.',
+    source: 'https://www.dacia.ro/gama-dacia/logan-berlina/configurator.html', sourceName: 'Dacia România · configurator Logan'
+  },
+  {
+    id: 'sandero', name: 'Dacia Sandero', version: 'expression TCe 100', category: 'benzină', engine: '1.0 turbo benzină · 100 CP', transmission: 'manuală', body: 'hatchback',
+    price: 15550, referenceUntil: '2026-12-31', consumption: '5,3–5,4 l/100 km · WLTP mixt', seats: 5, size: 'mică', power: 100,
+    confirmedSafety: ['lane', 'parkingSensors', 'driverMonitor'], missingFeatures: ['climate', 'awd'],
+    description: 'Hatchback pe benzină cu cutie manuală și tracțiune față.',
+    details: 'Echiparea expression include senzori de parcare spate și aer condiționat cu reglare manuală, conform configuratorului.',
+    caveat: 'Prețul include reducere comercială valabilă până la 31.12.2026; nu confunda aerul condiționat manual cu climatizarea automată.',
+    source: 'https://www.dacia.ro/gama-dacia/sandero-citadin/configurator.html', sourceName: 'Dacia România · configurator Sandero'
+  },
+  {
+    id: 'bigster', name: 'Dacia Bigster', version: 'essential mild hybrid-G 140', category: 'GPL', fuelTypes: ['GPL', 'mild hybrid'], engine: '1.2 mild hybrid benzină + GPL · 140 CP', transmission: 'manuală', body: 'SUV',
+    price: 22990, referenceUntil: '2026-12-31', consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 140, missingFeatures: ['awd'],
+    description: 'SUV de familie cu sistem mild hybrid și alimentare benzină/GPL.',
+    details: 'Motor 1.2 mild hybrid-G 140, cutie manuală și tracțiune față. Apare la filtrele GPL și mild hybrid.',
+    caveat: 'Prețul include reducere comercială valabilă până la 31.12.2026. Confirmă disponibilitatea și dotările.',
+    source: 'https://www.dacia.ro/gama-dacia.html?gradeCode=ENS_MDL3P1', sourceName: 'Dacia România · gama Bigster',
+    extraSource: 'https://www.dacia.fr/gamme-electrique-et-hybride/bigster-suv/comparateur-specifications.html', extraSourceName: 'Dacia · date tehnice'
+  },
+  {
+    id: 'jogger', name: 'Dacia Jogger', version: 'essential ECO-G 120 · 5 locuri', category: 'GPL', engine: '1.2 turbo benzină + GPL · 120 CP', transmission: 'manuală', body: 'break',
+    price: 19000, referenceUntil: '2026-12-31', consumption: '7,3–7,4 l/100 km GPL · WLTP mixt', seats: 5, size: 'mare', power: 120, missingFeatures: ['awd'],
+    description: 'Vehicul de familie cu alimentare GPL și benzină, în configurație cu cinci locuri.',
+    details: 'ECO-G 120 cu transmisie manuală în șase trepte și tracțiune față; există alte variante, inclusiv cu șapte locuri.',
+    caveat: 'Prețul include reducere comercială valabilă până la 31.12.2026 și se referă la varianta cu cinci locuri.',
+    source: 'https://www.dacia.ro/gama-dacia/jogger/configurator.html', sourceName: 'Dacia România · configurator Jogger',
+    extraSource: 'https://www.dacia.ro/gama-dacia/jogger/date-tehnice.html?gradeCode=ENS_MDL3P4X41', extraSourceName: 'Dacia România · date tehnice'
+  },
+  {
+    id: 'yariscross', name: 'Toyota Yaris Cross', version: 'Active 1.5 Hybrid 116 FWD', category: 'full hybrid', engine: '1.5 full hybrid · 116 CP', transmission: 'automată', body: 'SUV',
+    price: 25123.23, promo: { price: 23615.84, until: '2026-12-31' }, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'mică', power: 116, missingFeatures: ['awd'],
+    description: 'Crossover full hybrid, fără încărcare la priză, cu tracțiune față.',
+    details: 'Sistem hibrid de 116 CP și transmisie automată. Oferta Toyota pentru Active indică prețul de listă și un avantaj comercial.',
+    caveat: 'Prețul promoțional presupune condițiile Toyota și comandă până la 31.12.2026. Versiunea catalogată nu este AWD.',
+    source: 'https://www.toyota.ro/oferte/yaris-cross-hybrid', sourceName: 'Toyota România · oferta Yaris Cross'
+  },
+  {
+    id: 'rav4', name: 'Toyota RAV4', version: 'Comfort 2.5 Hybrid FWD', category: 'full hybrid', engine: '2.5 full hybrid · tracțiune față', transmission: 'automată', body: 'SUV',
+    price: 43089.31, consumption: 'consumul: verifică fișa configurației actuale', seats: 5, size: 'mare', power: 185, missingFeatures: ['awd'],
+    description: 'SUV full hybrid pe benzină, fără încărcare la priză.',
+    details: 'Echiparea Comfort cu sistem 2.5 Hybrid și tracțiune față; în gamă există și variante AWD.',
+    caveat: 'Prețul de listă provine dintr-o listă valabilă în noiembrie 2026; cere prețul și dotările actuale.',
+    source: 'https://valcea.toyota.ro/wp-content/uploads/2026/11/Preturi_Toyota_RAV4-HYBRID_PLUG-IN-HYBRID-RC26_2026_V.11.pdf', sourceName: 'Toyota Vâlcea · listă RAV4'
+  },
+  {
+    id: 'toyotachr', name: 'Toyota C-HR', version: 'Active 1.8 Hybrid FWD', category: 'full hybrid', engine: '1.8 full hybrid · 140 CP', transmission: 'automată', body: 'SUV',
+    price: 32993.07, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 140, missingFeatures: ['awd'],
+    description: 'Crossover full hybrid cu transmisie automată, fără încărcare la priză.',
+    details: 'Echiparea Active, sistem hibrid de 140 CP și tracțiune față; prețul este cel de listă.',
+    caveat: 'Verifică oferta, dotările și disponibilitatea; lista tehnică citată a fost valabilă în octombrie 2026.',
+    source: 'https://www.toyota.ro/new-cars/c-hr', sourceName: 'Toyota România · C-HR',
+    extraSource: 'https://www.toyota.ro/content/dam/toyota/ro/nmsc/brosuri-liste-pret/liste-de-pret/Preturi_Toyota_C-HR.pdf', extraSourceName: 'Toyota România · listă de prețuri'
+  },
+  {
+    id: 'tucson', name: 'Hyundai Tucson', version: 'Style 1.6 150 CP 7DCT 2WD', category: 'benzină', engine: '1.6 benzină · 150 CP', transmission: 'automată', body: 'SUV',
+    price: 27140, referenceUntil: '2026-11-30', consumption: 'consumul: verifică fișa actuală', seats: 5, size: 'mare', power: 150, confirmedFeatures: ['multimedia'], missingFeatures: ['awd'],
+    description: 'SUV pe benzină cu transmisie automată și tracțiune față.',
+    details: 'Echiparea Style indică sistem de navigație, pornire fără cheie și jante de aliaj.',
+    caveat: 'Pagina Hyundai indică o ofertă valabilă până la 30.11.2026. Prețul și disponibilitatea actuale trebuie confirmate.',
+    source: 'https://www.hyundai-motor.ro/model/tucson/preturi', sourceName: 'Hyundai România · prețuri Tucson'
+  },
+  {
+    id: 'fordpuma', name: 'Ford Puma', version: 'Titanium 1.0 EcoBoost mHEV 125 automată', category: 'mild hybrid', engine: '1.0 mild hybrid benzină · 125 CP', transmission: 'automată', body: 'SUV',
+    price: 29851, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'mică', power: 125, missingFeatures: ['awd'],
+    description: 'Crossover mild hybrid produs în România, cu cutie automată și tracțiune față.',
+    details: 'Exemplar Titanium MY27 cu motor de 125 CP. Prețul este aferent vehiculului de stoc al dealerului.',
+    caveat: 'Verifică disponibilitatea și echiparea acestui exemplar; prețurile altor configurații diferă.',
+    source: 'https://www.tiriacauto.ro/auto-noi/ford/puma-1/ford-puma-my27-titanium-10l-ecoboost-hybrid-mhev-125-cp-automata-fwd-hatchback-53522', sourceName: 'Țiriac Auto · Ford Puma în stoc'
+  },
+  {
+    id: 'kodiaq', name: 'Škoda Kodiaq', version: 'Selection 2.0 TDI DSG', category: 'diesel', engine: '2.0 diesel · 150 CP', transmission: 'automată', body: 'SUV',
+    price: 40085.18, consumption: '5,4 l/100 km · WLTP mixt', energyRate: 5.4, energyUnit: 'litru motorină', seats: 5, size: 'mare', power: 150, missingFeatures: ['awd'],
+    description: 'SUV diesel automat, cu tracțiune față, conform ofertei de stoc.',
+    details: 'Motor 2.0 TDI de 150 CP și cutie DSG. Datele corespund unui exemplar Selection de la dealer.',
+    caveat: 'Numărul exact de locuri, dotările și oferta exemplarului trebuie confirmate; această configurație este 4x2.',
+    source: 'https://shop.skoda.ro/search/car/C-2026-0808954-RO', sourceName: 'Škoda România · Kodiaq în stoc'
+  },
+  {
+    id: 'bydsealu', name: 'BYD Seal U', version: 'DM-i Boost 1.5 plug-in hybrid', category: 'plug-in hybrid', engine: '1.5 plug-in hybrid · 218 CP', transmission: 'automată', body: 'SUV',
+    price: 38600, promo: { price: 34600, until: '2026-12-31' }, consumption: 'autonomie electrică: verifică fișa versiunii', seats: 5, size: 'mare', power: 218, missingFeatures: ['awd'],
+    description: 'SUV plug-in hybrid cu baterie reîncărcabilă și tracțiune față.',
+    details: 'Echipare Boost și sistem hibrid de 218 CP. Prețul de listă rezultă din prețul promoțional și bonusul BYD.',
+    caveat: 'Bonusul este condiționat de comandă în decembrie 2026. Încărcarea regulată este importantă pentru utilizarea electrică.',
+    source: 'https://www.byd.com/ro/promotii/seal-u-dm-i', sourceName: 'BYD România · oferta Seal U DM-i',
+    extraSource: 'https://badsi.ro/en/stoc/byd-seal-u-dm-i-2026-boost-1-5l-ID256', extraSourceName: 'Badsi · fișă Boost'
+  },
+  {
+    id: 'golf', name: 'Volkswagen Golf', version: 'Prime 1.5 eTSI DSG 115', category: 'mild hybrid', engine: '1.5 benzină mild hybrid · 115 CP', transmission: 'automată', body: 'hatchback',
+    price: 25628.42, consumption: '5,1 l/100 km · WLTP mixt', energyRate: 5.1, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 115, missingFeatures: ['awd'],
+    description: 'Hatchback mild hybrid cu transmisie automată DSG și tracțiune față.',
+    details: 'Echipare Prime și motor 1.5 eTSI de 115 CP, conform ofertei Volkswagen pentru vehiculul de stoc.',
+    caveat: 'Prețul și disponibilitatea sunt pentru un exemplar anume și pot fi modificate.',
+    source: 'https://shop.volkswagen.ro/search/car/V-2026-0508114-RO', sourceName: 'Volkswagen România · Golf în stoc'
+  },
+  {
+    id: 'sportage', name: 'Kia Sportage', version: 'GT Line 1.6 T-GDI 7DCT 4x2', category: 'benzină', engine: '1.6 turbo benzină · 150 CP', transmission: 'automată', body: 'SUV',
+    price: 42091, consumption: '6,84–7,41 l/100 km · WLTP mixt', seats: 5, size: 'mare', power: 150, bootLitres: 591, towCapacity: 1650,
+    confirmedFeatures: ['climate', 'heated', 'heatedWheel', 'multimedia', 'wirelessCharge'], missingFeatures: ['awd'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'parkingSensors'],
+    comfortEquipment: 'Climatizare automată și scaune față încălzite, conform ofertei acestui exemplar.',
+    description: 'SUV pe benzină, cu transmisie automată și dotări incluse în oferta de stoc.',
+    details: 'Echipare GT Line cu tracțiune față. Pagina listează separat pachete opționale de parcare și scaune ventilate.',
+    caveat: 'Confirmă cu dealerul prețul, disponibilitatea și dacă pachetele opționale sunt incluse.',
+    source: 'https://stocuri.kia.ro/kia-sportage-pe-1-6-t-gdi-7dct-150-cp-4x2-gt-line-ID1578', sourceName: 'Kia România · Sportage în stoc'
+  },
+  {
+    id: 'fordkuga', name: 'Ford Kuga', version: 'Active X 2.5 FHEV 183 AWD', category: 'full hybrid', engine: '2.5 full hybrid · 183 CP · tracțiune integrală', transmission: 'automată', body: 'SUV',
+    price: 43500, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'mare', power: 183, confirmedFeatures: ['awd'],
+    description: 'SUV full hybrid cu transmisie automată și tracțiune integrală.',
+    details: 'Exemplar Active X FHEV cu 183 CP, fără necesitatea încărcării la priză.',
+    caveat: 'Prețul este pentru un vehicul de stoc; confirmă echiparea și disponibilitatea. Este peste 41.000 €.',
+    source: 'https://www.tiriacauto.ro/auto-noi/ford/kuga/ford-kuga-my271-active-x-25l-duratec-fhev-183-cp-automata-awd-suv-1-53620', sourceName: 'Țiriac Auto · Ford Kuga în stoc'
+  },
+  {
+    id: 'mgzs', name: 'MG ZS', version: 'Excite 1.5 Hybrid+ 197', category: 'full hybrid', engine: '1.5 full hybrid · 197 CP', transmission: 'automată', body: 'SUV',
+    price: 23256, consumption: '5,1 l/100 km · consum mixt indicat în ofertă', seats: 5, size: 'medie', power: 197, warrantyYears: 7,
+    confirmedFeatures: ['climate', 'multimedia'], missingFeatures: ['awd'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'blindspot', 'crossTraffic', 'adaptiveCruise', 'isofix'],
+    description: 'SUV full hybrid cu transmisie automată și tracțiune față, fără încărcare la priză.',
+    details: 'Echiparea Excite din ofertă include climatizare automată, cameră spate și asistență adaptivă pentru viteză.',
+    caveat: 'Garanția de bază este de 7 ani sau 150.000 km; verifică condițiile și disponibilitatea exemplarului.',
+    source: 'https://stocuri.mgmotor.ro/mg-zs-hev-5-usi-excite-1-5l-gsl-hev-197-cp-at-ID8722', sourceName: 'MG România · MG ZS în stoc'
+  },
+  {
+    id: 'tiguan', name: 'Volkswagen Tiguan', version: 'Prime 1.5 eTSI DSG 150', category: 'mild hybrid', engine: '1.5 benzină mild hybrid · 150 CP', transmission: 'automată', body: 'SUV',
+    price: 33929.91, consumption: '6,0 l/100 km · WLTP mixt', energyRate: 6, energyUnit: 'litru benzină', seats: 5, size: 'mare', power: 150, missingFeatures: ['awd'],
+    description: 'SUV mild hybrid cu cutie DSG și tracțiune față.',
+    details: 'Echipare Prime și motor 1.5 eTSI de 150 CP, conform exemplarului de stoc.',
+    caveat: 'Acest exemplar este 4x2; prețul și disponibilitatea trebuie confirmate.',
+    source: 'https://shop.volkswagen.ro/search/car/V-2026-0512981-RO', sourceName: 'Volkswagen România · Tiguan în stoc'
+  },
+  {
+    id: 'tiggo4', name: 'Chery Tiggo 4', version: 'Unique 1.5 GDI DHT HEV', category: 'full hybrid', engine: '1.5 full hybrid · 163 CP', transmission: 'automată', body: 'SUV',
+    price: 23990, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 163,
+    missingFeatures: ['awd'],
+    description: 'SUV full hybrid de 163 CP cu transmisie automată și tracțiune față.',
+    details: 'Lista de prețuri indică echiparea Unique cu motor 1.5 GDI; verifică dotările pentru vehiculul concret.',
+    caveat: 'Prețul de listă din noiembrie 2026 și dotările trebuie confirmate pentru exemplarul comandat.',
+    source: 'https://cheryromania.ro/wp-content/uploads/2026/11/TIGGO_4_HEV_NOV_2026.pdf', sourceName: 'Chery România · lista Tiggo 4 HEV'
+  },
+  {
+    id: 'vitara', name: 'Suzuki Vitara', version: 'Passion 1.4 MHEV manuală ALLGRIP', category: 'mild hybrid', engine: '1.4 mild hybrid benzină · 110 CP · AWD', transmission: 'manuală', body: 'SUV',
+    price: 25227, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'mică', power: 110,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'multimedia'],
+    confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Climatizare automată și scaune față încălzite, conform dealerului.',
+    description: 'SUV mild hybrid cu tracțiune integrală ALLGRIP și cutie manuală.',
+    details: 'Echiparea Passion include cameră marșarier și pilot automat adaptiv; prețul este cel de listă al exemplarului.',
+    caveat: 'Reducerea dealerului nu este inclusă; confirmă prețul, disponibilitatea și condițiile.',
+    source: 'https://radacini.ro/stoc/detaliu/suzuki-vitara%202026-suv-passion-benzina-1.4%20mhev%20mt%20allgrip/1031197', sourceName: 'Rădăcini · Vitara ALLGRIP în stoc'
+  },
+  {
+    id: 'scross', name: 'Suzuki S-Cross (SX4)', version: 'Passion 1.4 MHEV manuală', category: 'mild hybrid', engine: '1.4 mild hybrid benzină · 110 CP', transmission: 'manuală', body: 'SUV',
+    price: 25465, consumption: 'consumul: verifică fișa vehiculului', seats: 5, size: 'medie', power: 110,
+    confirmedFeatures: ['climate', 'heated', 'multimedia'], confirmedSafety: ['aeb', 'lane', 'camera', 'adaptiveCruise', 'blindspot', 'crossTraffic', 'parkingSensors', 'driverMonitor', 'trafficSigns', 'isofix'],
+    comfortEquipment: 'Climatizare automată pe două zone și scaune față încălzite, conform dealerului.',
+    description: 'Crossover mild hybrid cu motor 1.4 și transmisie manuală.',
+    details: 'Echiparea Passion oferită de dealer include cameră marșarier, climatizare automată și scaune încălzite.',
+    caveat: 'Prețul afișat este cel de listă al vehiculului. Verifică tracțiunea, disponibilitatea și condițiile reducerii la dealer.',
+    source: 'https://radacini.ro/stoc/detaliu/suzuki-s-cross%202026-suv-passion-benzina-1.4%20mhev%20mt/1024095', sourceName: 'Rădăcini · S-Cross în stoc'
+  },
+  {
+    id: 'scala', name: 'Škoda Scala', version: 'Selection Plus 1.0 TSI DSG', category: 'benzină', engine: '1.0 turbo benzină · 115 CP', transmission: 'automată', body: 'hatchback',
+    price: 17990, consumption: '5,3 l/100 km · WLTP mixt', energyRate: 5.3, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 115, missingFeatures: ['awd'],
+    description: 'Hatchback pe benzină cu transmisie automată DSG.',
+    details: 'Echipare Selection Plus, motor de 115 CP și tracțiune față; prețul provine dintr-o ofertă de stoc.',
+    caveat: 'Cere confirmarea prețului și disponibilității exemplarului; alte configurații pot costa diferit.',
+    source: 'https://shop.skoda.ro/search/car/C-2026-0809147-RO', sourceName: 'Škoda România · Scala în stoc'
+  },
+  {
+    id: 'taigo', name: 'Volkswagen Taigo', version: 'Prime 1.0 TSI DSG', category: 'benzină', engine: '1.0 turbo benzină · 115 CP', transmission: 'automată', body: 'SUV',
+    price: 22692.42, consumption: '5,6 l/100 km · WLTP mixt', energyRate: 5.6, energyUnit: 'litru benzină', seats: 5, size: 'mică', power: 115, missingFeatures: ['awd'],
+    description: 'Crossover pe benzină cu transmisie automată și tracțiune față.',
+    details: 'Echipare Prime, motor 1.0 TSI de 115 CP și cutie DSG cu șapte trepte.',
+    caveat: 'Prețul este o referință pentru un vehicul de stoc, nu o ofertă garantată.',
+    source: 'https://shop.volkswagen.ro/search/car/V-2026-0515476-RO', sourceName: 'Volkswagen România · Taigo în stoc'
+  },
+  {
+    id: 'mitsubishiasx', name: 'Mitsubishi ASX', version: 'Intense Cold 1.3 DI-T MHEV 7DCT', category: 'mild hybrid', engine: '1.3 turbo benzină mild hybrid · 158 CP', transmission: 'automată', body: 'SUV',
+    price: 29284, promo: { price: 24926, until: '2026-12-31' }, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 158,
+    confirmedFeatures: ['multimedia'], confirmedSafety: ['aeb', 'lane', 'camera'],
+    description: 'Crossover mild hybrid cu transmisie automată și motor de 158 CP.',
+    details: 'Echipare Intense Cold, cutie 7DCT și conectivitate multimedia. Prețul promoțional este cel de showroom, fără tichet Rabla.',
+    caveat: 'Oferta de showroom este valabilă până la 31.12.2026 în limita stocului; confirmă configurația.',
+    source: 'https://www.mitsubishi-motors.ro/masini/noul-asx/asx_oferta', sourceName: 'Mitsubishi România · oferta ASX',
+    extraSource: 'https://www.autocritica.ro/showroom/mitsubishi/asx/1-3-di-t-mhev-116kw-intense-sc-7dct/', extraSourceName: 'Autocritica · fișă tehnică'
+  },
+  {
+    id: 'subarucrosstrek', name: 'Subaru Crosstrek', version: 'Style 2.0 e-Boxer AWD', category: 'mild hybrid', engine: '2.0 e-Boxer mild hybrid · 136 CP · AWD', transmission: 'automată', body: 'SUV',
+    price: 37800, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 136,
+    confirmedFeatures: ['awd', 'climate', 'heated', 'multimedia'],
+    confirmedSafety: ['camera'],
+    comfortEquipment: 'Scaune față încălzite și climatizare automată pe două zone, conform broșurii Style.',
+    description: 'Crossover mild hybrid cu motor boxer, cutie Lineartronic și tracțiune integrală.',
+    details: 'Motor 2.0 de 136 CP, transmisie CVT și tracțiune integrală. Prețul afișat este cel de listă pentru Style.',
+    caveat: 'Prețul și echiparea trebuie confirmate la dealer. Nu este sedan.',
+    source: 'https://subarumotors.ro/modele/crosstrek/preturi-si-specificatii-subaru-crosstrek/', sourceName: 'Subaru Motors · preț și specificații',
+    extraSource: 'https://subarumotors.ro/wp-content/uploads/2026/02/Subaru-CROSSTREK-FISA-PRODUS-03042024-dec.pdf', extraSourceName: 'Subaru Motors · fișă de produs'
+  },
+  {
+    id: 'clio', name: 'Renault Clio', version: 'evolution TCe 115', category: 'benzină', engine: '1.2 turbo · 115 CP', transmission: 'manuală', body: 'hatchback',
+    price: 17900, consumption: '5,0 l/100 km · WLTP mixt', energyRate: 5, energyUnit: 'litru benzină', seats: 5, size: 'mică', power: 115,
+    description: 'Un hatchback compact pe benzină, potrivit de explorat dacă vrei o mașină ușor de folosit zi de zi.',
+    details: 'Motor turbo de 1.199 cm³, cutie manuală și tracțiune față. Verifică dotările exacte ale echipării și disponibilitatea la dealer.',
+    caveat: 'Nu este o motorizare aspirată. Consumul real poate fi diferit de cel WLTP.',
+    source: 'https://www.renault.ro/vehicule-hibride/noul-clio/configurator.html', sourceName: 'Configurator Renault România'
+  },
+  {
+    id: 'duster', name: 'Dacia Duster', version: 'essential ECO-G 120', category: 'GPL', engine: '1.2 turbo benzină + GPL · 120 CP', transmission: 'manuală', body: 'SUV',
+    price: 19500, consumption: '7,5 l/100 km GPL sau 6,0 l/100 km benzină · WLTP mixt', energyRate: 7.5, energyUnit: 'litru GPL', seats: 5, size: 'medie', power: 120, missingFeatures: ['awd', 'climate'],
+    description: 'SUV compact cu alimentare pe benzină și GPL, pentru cei care vor o caroserie mai înaltă.',
+    details: 'Motor de 1.199 cm³, cutie manuală cu 6 trepte și tracțiune față. Echiparea essential este cea de bază; verifică dotările la dealer.',
+    caveat: 'Această configurație este 4×2, nu 4×4. Costul GPL depinde de prețul de la pompă și de utilizare.',
+    source: 'https://www.dacia.ro/gama-de-modele-hibride-si-electrice/duster-suv/configurator-duster.html', sourceName: 'Configurator Dacia România'
+  },
+  {
+    id: 'yaris', name: 'Toyota Yaris', version: 'Eco 1.5 Hybrid', category: 'full hybrid', engine: '1.5 full hybrid · 116 CP', transmission: 'automată', body: 'hatchback',
+    price: 22334.18, consumption: '3,8 l/100 km · WLTP mixt indicat pentru Eco', energyRate: 3.8, energyUnit: 'litru benzină', seats: 5, size: 'mică', power: 116,
+    description: 'Un hibrid compact cu transmisie automată, interesant pentru mersul preponderent urban.',
+    details: 'Sistem full hybrid fără încărcare la priză, cutie e-CVT și tracțiune față. Verifică dotările echipării Eco în oferta actuală.',
+    caveat: 'Prețul de referință este prețul afișat înaintea reducerii; oferta și condițiile de garanție trebuie confirmate.',
+    source: 'https://www.toyota.ro/new-cars/yaris', sourceName: 'Toyota România · Yaris'
+  },
+  {
+    id: 'spring', name: 'Dacia Spring', version: 'essential electric 70', category: 'electrică', engine: 'electric · 70 CP · baterie 24,3 kWh', transmission: 'automată', body: 'hatchback',
+    price: 16900, consumption: 'până la 225 km autonomie WLTP mixtă, în funcție de versiune', rangeWltp: 225, seats: 4, size: 'mică', power: 70,
+    description: 'O electrică mică, cu patru locuri, de luat în calcul mai ales pentru deplasări de zi cu zi.',
+    details: 'Motor electric de 52 kW și baterie LFP de 24,3 kWh. Prețul provine din comunicatul de lansare; verifică oferta și echiparea curentă.',
+    caveat: 'Autonomia reală poate scădea considerabil la viteze de autostradă și pe frig. Este necesară planificarea încărcării pe drumuri lungi.',
+    safetyHistory: 'Euro NCAP a acordat o stea unui Spring testat în 2021. Testul este istoric și nu confirmă automat rezultatul acestei configurații din 2026.',
+    safetySource: 'https://news.euroncap.com/safercars/dacia-spring---euro-ncap-2021-results---1-star/s/960d0b66-ec6a-4bac-a3e5-8b11060cb754',
+    source: 'https://media.dacia.ro/uploads/Dacia%20-%20imagini%20articole%20importate/2026/SPRING/CP%20Deschidere%20Comenzi%20Dacia%20Spring.pdf?image=250', sourceName: 'Dacia România · comunicat de lansare'
+  },
+  {
+    id: 'peugeot308', name: 'Peugeot 308', version: 'Style 1.5 BlueHDi 130 EAT8', category: 'diesel', engine: '1.5 diesel · 130 CP', transmission: 'automată', body: 'hatchback',
+    price: 27550, consumption: '4,9 l/100 km · WLTP mixt indicat în configurator', energyRate: 4.9, energyUnit: 'litru motorină', seats: 5, size: 'medie', power: 130,
+    description: 'Un hatchback diesel automat, de luat în calcul pentru utilizare regulată și drumuri mai lungi.',
+    details: 'Motor 1.5 BlueHDi și cutie automată EAT8. Prețul este din lista de prețuri; verifică echiparea și oferta curentă la dealer.',
+    caveat: 'Drumurile predominant foarte scurte pot fi nepotrivite pentru un diesel; întreabă service-ul despre utilizarea și întreținerea sistemului de emisii.',
+    source: 'https://www.peugeot.ro/content/dam/peugeot/romania/preturi/Peugeot_308_MCA_V2-Lista-de-preturi-valabila-incepand-cu-luna-mai-2026.pdf', sourceName: 'Peugeot România · lista de prețuri'
+  },
+  {
+    id: 'mazda3', name: 'Mazda3 Hatchback', version: 'Prime-Line 2.5 e-SKYACTIV G 140', category: 'mild hybrid', engine: '2.5 benzină mild hybrid · 140 CP', transmission: 'manuală', body: 'hatchback',
+    price: 25490, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 140,
+    comfortEquipment: 'Pilot automat adaptiv și afișaj pe parbriz, conform configuratorului Prime-Line.',
+    description: 'Un hatchback pe benzină mild hybrid, fără încărcare la priză, cu motor de 2.488 cm³.',
+    details: 'Cutie manuală cu 6 trepte și tracțiune față. Prime-Line include cameră spate și pilot automat adaptiv. Prețul este cel afișat pentru echiparea de bază.',
+    caveat: 'Acest exemplar din catalog are cutie manuală; verifică prețul și dotările pentru o eventuală variantă automată.',
+    safetyHistory: 'Mazda3 a obținut 5 stele Euro NCAP în 2019. Evaluarea este istorică; verifică valabilitatea și aplicabilitatea la configurația actuală.',
+    safetySource: 'https://www.euroncap.com/assessments/0758/',
+    source: 'https://www.mazda.ro/configurator/MAZDA3/5HB/', sourceName: 'Configurator Mazda România',
+    extraSource: 'https://www.mazda.ro/modele/mazda3-sedan/', extraSourceName: 'Mazda România · tehnologia M Hybrid'
+  },
+  {
+    id: 'mazda3sedan', name: 'Mazda3 Sedan', version: 'Prime-Line 2.5 e-SKYACTIV G 140', category: 'mild hybrid', engine: '2.5 benzină mild hybrid · 140 CP', transmission: 'manuală', body: 'sedan',
+    price: 25490, consumption: 'consumul: verifică fișa configurației', seats: 5, size: 'medie', power: 140,
+    description: 'Sedan pe benzină mild hybrid, fără încărcare la priză, cu cutie manuală.',
+    details: 'Motor 2.5 e-SKYACTIV G, 140 CP și tracțiune față. Prețul de pornire este cel indicat pentru Prime-Line.',
+    caveat: 'Această configurație are cutie manuală. Verifică prețul și dotările unei variante automate înainte de comandă.',
+    source: 'https://www.mazda.ro/modele/mazda3-sedan/specificatii-si-comparatie/', sourceName: 'Mazda România · specificații și preț',
+    extraSource: 'https://www.mazda.ro/modele/mazda3-sedan/', extraSourceName: 'Mazda România · Mazda3 Sedan'
+  },
+  {
+    id: 'corollasedan', name: 'Toyota Corolla Sedan', version: 'Eco 1.8 Hybrid 140 e-CVT', category: 'full hybrid', engine: '1.8 full hybrid · 140 CP', transmission: 'automată', body: 'sedan',
+    price: 25464.45, consumption: '4,4–4,7 l/100 km · WLTP mixt, în funcție de configurație', seats: 5, size: 'medie', power: 140,
+    description: 'Sedan full hybrid cu transmisie automată, fără încărcare la priză.',
+    details: 'Sistem hibrid de 140 CP și transmisie e-CVT. Prețul de referință este din lista Toyota pentru echiparea Eco Hybrid.',
+    caveat: 'Lista de prețuri a fost valabilă în noiembrie 2026 și nu este ofertă actuală. Confirmă prețul și echiparea la dealer.',
+    source: 'https://www.toyota.ro/content/dam/toyota/ro/nmsc/brosuri-liste-pret/liste-de-pret/Preturi_Corolla_Sedan_Hybrid.pdf', sourceName: 'Toyota România · listă de prețuri',
+    extraSource: 'https://www.toyota.ro/new-cars/corolla-sedan', extraSourceName: 'Toyota România · Corolla Sedan'
+  },
+  {
+    id: 'octavia', name: 'Škoda Octavia', version: 'Selection 1.5 TSI DSG mHEV · ofertă de stoc', category: 'mild hybrid', engine: '1.5 benzină mild hybrid · 150 CP', transmission: 'automată', body: 'liftback', bodyTypes: ['liftback', 'sedan'],
+    price: 25275.04, consumption: 'consumul: verifică fișa vehiculului din stoc', seats: 5, size: 'medie', power: 150,
+    description: 'Liftback cu profil de sedan, motor mild hybrid și transmisie automată DSG.',
+    details: 'Motor 1.5 TSI de 150 CP și tracțiune față. Prețul este cel afișat pentru un vehicul Selection din stoc.',
+    caveat: 'Prețul și disponibilitatea exemplarului pot fi condiționate de promoție sau finanțare; cere oferta completă și verifică echiparea.',
+    source: 'https://shop.skoda.ro/search?mg=OCTAVIA', sourceName: 'Škoda România · oferte Octavia în stoc'
+  },
+  {
+    id: 'xc40', name: 'Volvo XC40', version: 'Core B3 mild hybrid', category: 'mild hybrid', engine: 'benzină mild hybrid · 163 CP', transmission: 'automată', body: 'SUV',
+    price: 46740, consumption: '6,6 l/100 km · WLTP mixt', energyRate: 6.6, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 163, bootLitres: 443,
+    comfortEquipment: 'Suport lombar electric în patru direcții, conform paginii Volvo; confirmă echiparea la dealer.',
+    description: 'SUV compact mild hybrid pe benzină, cu transmisie automată și tracțiune față.',
+    details: 'B3: 163 CP, 5 locuri și portbagaj indicat de 443 l. Prețul de pornire Core și caracteristicile B3 provin din paginile Volvo; confirmă configurația exactă.',
+    caveat: 'Nu necesită încărcare la priză. Confirmă prețul, dotările și disponibilitatea echipării B3 Core la dealer.',
+    safetyHistory: 'XC40 a obținut 5 stele Euro NCAP în 2018. Evaluarea este istorică; verifică valabilitatea și aplicabilitatea la configurația actuală.',
+    safetySource: 'https://www.euroncap.com/assessments/0725/',
+    source: 'https://www.volvocars.com/ro/cars/xc40/', sourceName: 'Volvo România · XC40',
+    extraSource: 'https://www.volvocars.com/ro/cars/xc40/specifications/', extraSourceName: 'Volvo România · specificații B3'
+  },
+  {
+    id: 'xc60', name: 'Volvo XC60', version: 'Core B5 AWD mild hybrid', category: 'mild hybrid', engine: 'benzină mild hybrid · 250 CP', transmission: 'automată', body: 'SUV',
+    price: 63160, consumption: '7,5 l/100 km · WLTP mixt', energyRate: 7.5, energyUnit: 'litru benzină', seats: 5, size: 'mare', power: 250, confirmedFeatures: ['awd'],
+    comfortEquipment: 'Pilot automat adaptiv, indicat într-o ofertă Volvo pentru XC60 Core B5 AWD; confirmă dotările la dealer.',
+    description: 'SUV de familie mild hybrid, cu transmisie automată și tracțiune integrală.',
+    details: 'B5 AWD: 250 CP, cutie automată cu 8 trepte și 5 locuri. Prețul de pornire Core și caracteristicile B5 sunt afișate de Volvo România.',
+    caveat: 'Este mai mare și mai scump decât XC40. Verifică dotările Core, dimensiunile și costurile de utilizare la dealer.',
+    safetyHistory: 'XC60 a obținut 5 stele Euro NCAP în 2017. Evaluarea este expirată; nu reprezintă un test actual al acestei configurații.',
+    safetySource: 'https://www.euroncap.com/assessments/0699/',
+    source: 'https://www.volvocars.com/ro/cars/xc60/', sourceName: 'Volvo România · XC60',
+    extraSource: 'https://www.volvocars.com/ro/cars/xc60/specifications/', extraSourceName: 'Volvo România · specificații B5',
+    equipmentSource: 'https://ofertevolvo.ro/details/xc60-core-b5-p-at8-awd-21507'
+  },
+  {
+    id: 'tesla3', name: 'Tesla Model 3', version: 'Tracțiune spate', category: 'electrică', engine: 'electric · tracțiune spate', transmission: 'automată', body: 'sedan',
+    price: 36990, consumption: 'până la 572 km autonomie WLTP mixtă', rangeWltp: 572, seats: 5, size: 'medie',
+    confirmedFeatures: ['heated', 'heatedWheel', 'panoramic', 'multimedia'], missingFeatures: ['awd', 'ventilated'],
+    confirmedSafety: ['aeb', 'lane'],
+    comfortEquipment: 'Scaune față și volan încălzite, conform Tesla.',
+    description: 'Sedan electric cu tracțiune spate și autonomie oficială mai mare decât cea a unei electrice de oraș.',
+    details: 'Echiparea de bază include cinci locuri, scaune față încălzite și volan încălzit. Prețul de pornire este cel afișat de Tesla România.',
+    caveat: 'Autonomia WLTP nu garantează 400 km pe autostradă fără oprire. Verifică traseul, stațiile și dotările versiunii la comandă.',
+    source: 'https://www.tesla.com/ro_ro/model3/design', sourceName: 'Tesla România · preț și configurație',
+    extraSource: 'https://www.tesla.com/ro_RO/model3', extraSourceName: 'Tesla România · autonomie și dotări'
+  },
+  {
+    id: 'mazda6e', name: 'Mazda6e', version: 'Takumi 2027 · 78 kWh', category: 'electrică', engine: 'electric · 258 CP · baterie 78 kWh', transmission: 'automată', body: 'liftback', bodyTypes: ['liftback', 'sedan'],
+    price: 45290, promo: { price: 38290, until: '2026-12-31' }, consumption: 'până la 560 km autonomie WLTP mixtă', rangeWltp: 560, seats: 5, size: 'mare', power: 258, bootLitres: 336, towCapacity: 1500,
+    confirmedFeatures: ['heated', 'ventilated', 'climate', 'panoramic', 'camera360', 'multimedia'], missingFeatures: ['awd'],
+    confirmedSafety: ['aeb', 'camera', 'adaptiveCruise'],
+    comfortEquipment: 'Scaune față încălzite și ventilate și climatizare automată pe două zone, conform Mazda.',
+    description: 'Model electric cu hayon, tracțiune spate și baterie de 78 kWh, destinat și călătoriilor mai lungi.',
+    details: 'Mazda6e Takumi 2027: 258 CP, încărcare rapidă DC de până la 200 kW, scaune față încălzite și ventilate, climatizare automată și monitorizare 360°.',
+    caveat: 'Prețul promoțional este valabil în limita stocului și condițiilor Mazda până la 31.12.2026; confirmă-l la dealer. Autonomia la viteze de autostradă poate fi mult mai mică decât cea WLTP.',
+    source: 'https://www.mazda.ro/configurator/MAZDA_6e/5HB/', sourceName: 'Mazda România · preț și echipare',
+    extraSource: 'https://www.mazda.ro/modele/mazda-6e/', extraSourceName: 'Mazda România · autonomie și specificații'
+  },
+  {
+    id: 'bmw320d', name: 'BMW 320d xDrive Sedan', version: '2.0 diesel · ofertă de stoc', category: 'diesel', engine: '2.0 diesel · 190 CP · tracțiune integrală', transmission: 'automată', body: 'sedan',
+    price: 54531, consumption: '5,5 l/100 km · WLTP mixt', energyRate: 5.5, energyUnit: 'litru motorină', seats: 5, size: 'medie', power: 190, confirmedFeatures: ['awd'],
+    description: 'Sedan diesel automat cu tracțiune integrală, conform ofertei BMW România.',
+    details: 'Motor de 1.995 cm³, 190 CP și tracțiune xDrive. Prețul corespunde unui automobil nou din stoc, nu tuturor configurațiilor.',
+    caveat: 'Stocul, dotările și prețul vehiculului concret se pot schimba; confirmă-le la BMW.',
+    source: 'https://www.bmw.ro/ro-ro/sl/stocklocator/detail/018e91aa-7c95-7730-9929-7fcae1139abd', sourceName: 'BMW România · ofertă de stoc'
+  },
+  {
+    id: 'audia3', name: 'Audi A3 Sportback', version: 'Advanced 35 TFSI S tronic · ofertă de stoc', category: 'mild hybrid', engine: '1.5 benzină mild hybrid · 150 CP', transmission: 'automată', body: 'hatchback',
+    price: 34721.24, consumption: '5,4 l/100 km · WLTP mixt', energyRate: 5.4, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 150,
+    description: 'Hatchback pe benzină mild hybrid, cu transmisie automată și tracțiune față.',
+    details: 'Oferta Audi indică motorizarea 35 TFSI de 150 CP și cutia S tronic cu 7 trepte. Prețul este pentru un vehicul de stoc.',
+    caveat: 'Verifică disponibilitatea vehiculului și echiparea exactă; alte exemplare pot avea alte prețuri.',
+    source: 'https://shop.audi.ro/search/car/A-2026-0152027-RO', sourceName: 'Audi România · vehicul în stoc'
+  },
+  {
+    id: 'audia3sedan', name: 'Audi A3 Limuzina', version: 'TFSI 110 kW S tronic · ofertă de stoc', category: 'mild hybrid', engine: '1.5 benzină mild hybrid · 150 CP', transmission: 'automată', body: 'sedan',
+    price: 40865.33, consumption: '5,2 l/100 km · WLTP mixt', energyRate: 5.2, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 150,
+    description: 'Sedan mild hybrid pe benzină cu transmisie automată S tronic și tracțiune față.',
+    details: 'Motor 1.5 de 150 CP și cutie automată cu 7 trepte. Prețul corespunde unui automobil nou din stoc.',
+    caveat: 'Verifică disponibilitatea, condițiile prețului și echiparea exemplarului la dealer.',
+    source: 'https://shop.audi.ro/search/car/A-2026-0153922-RO', sourceName: 'Audi România · vehicul în stoc'
+  },
+  {
+    id: 'mercedesa180', name: 'Mercedes-Benz A 180', version: '1.3 benzină · ofertă de stoc', category: 'benzină', engine: '1.3 benzină · 136 CP', transmission: 'automată', body: 'hatchback',
+    price: 34490, consumption: 'consumul: verifică fișa vehiculului din stoc', seats: 5, size: 'medie', power: 136,
+    description: 'Hatchback compact pe benzină, cu transmisie automată și tracțiune față.',
+    details: 'Motor de 1.332 cm³ și 136 CP. Prețul provine din oferta unui dealer pentru un vehicul de stoc.',
+    caveat: 'Oferta concretă poate fi retrasă; verifică prețul și dotările cu dealerul.',
+    source: 'https://www.tiriacauto.ro/auto-noi/mercedes-benz/a/mercedes-benz-a-180-19-52655', sourceName: 'Țiriac Auto · Mercedes-Benz A 180'
+  },
+  {
+    id: 'omoda5', name: 'OMODA 5', version: 'Confort 1.6 TGDI 7DCT', category: 'benzină', engine: '1.6 turbo benzină · 147 CP', transmission: 'automată', body: 'SUV',
+    price: 27990, consumption: '7,0 l/100 km · WLTP mixt indicat în fișa modelului', energyRate: 7, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 147, bootLitres: 372,
+    description: 'SUV compact pe benzină, cu transmisie automată cu dublu ambreiaj și tracțiune față.',
+    details: 'Motor de 1.598 cm³ și 147 CP. Prețul de listă este din lista de prețuri pentru România; portbagajul este indicat la 372 l.',
+    caveat: 'Verifică disponibilitatea, garanția și condițiile de service la dealer.',
+    source: 'https://cmsimages.carusseldwt.com/cms/downloads/PROD/RO/Omoda/OJRO_0000/782952d9-89b3-4989-be83-169797ec369e/Omoda_5_Net.pdf', sourceName: 'OMODA România · listă de prețuri',
+    extraSource: 'https://www.autocritica.ro/showroom/omoda/omoda-5/1-6-t-gdi-108kw-comfort-dct/', extraSourceName: 'Autocritica · fișă tehnică'
+  },
+  {
+    id: 'jaecoo7', name: 'JAECOO 7', version: 'Premium 1.6 TGDI DCT', category: 'benzină', engine: '1.6 turbo benzină · 147 CP', transmission: 'automată', body: 'SUV',
+    price: 32990, consumption: '7,0 l/100 km · WLTP mixt indicat în fișa modelului', energyRate: 7, energyUnit: 'litru benzină', seats: 5, size: 'medie', power: 147, bootLitres: 584,
+    confirmedFeatures: ['heated', 'camera360', 'panoramic', 'wirelessCharge', 'electricSeats', 'electricTailgate'],
+    comfortEquipment: 'Scaune față încălzite și reglaje electrice, conform listei pentru echiparea Premium.',
+    description: 'SUV pe benzină cu cutie automată; prețul este cel de listă pentru echiparea Premium.',
+    details: 'Motor de 1.598 cm³ și 147 CP. Lista de prețuri indică scaune față încălzite, cameră panoramică, plafon panoramic și hayon electric.',
+    caveat: 'Verifică dotările și prețul configurației la dealer; prețul nu presupune o promoție.',
+    source: 'https://eev.ro/assets/preturi/jaecoo7-pricelist.pdf', sourceName: 'JAECOO România · listă de prețuri',
+    extraSource: 'https://www.autocritica.ro/showroom/jaecoo/7/1-6-tgdi-premium-dct/', extraSourceName: 'Autocritica · fișă tehnică'
+  },
+  {
+    id: 'cherytiggo7', name: 'Chery Tiggo 7', version: 'Comfort 1.6 TGDI 7DCT', category: 'benzină', engine: '1.6 turbo benzină · 147 CP', transmission: 'automată', body: 'SUV',
+    price: 27990, consumption: '7,0 l/100 km · WLTP mixt indicat pentru Comfort; verifică fișa exemplarului', seats: 5, size: 'medie', power: 147,
+    description: 'SUV cu motor pe benzină și transmisie automată cu dublu ambreiaj.',
+    details: 'Motor de 1.598 cm³, 147 CP și tracțiune față. Prețul de listă este cel din fișa dealerului pentru România.',
+    caveat: 'Fișa este din iulie 2026; verifică lista actuală, disponibilitatea și dotările.',
+    source: 'https://static.chery-iasi.ro/uploads/liste-preturi/TIGGO_7_ICE_FISA__V1.15---IULIE.pdf', sourceName: 'Chery Iași · fișă și listă de prețuri',
+    extraSource: 'https://www.autocritica.ro/showroom/chery/tiggo-7/1-6-tgdi-147hp-comfort-7dct/', extraSourceName: 'Autocritica · fișă tehnică Comfort'
+  },
+  {
+    id: 'mg3', name: 'MG3', version: 'Exclusive 1.5 Hybrid+ 194 CP', category: 'full hybrid', engine: '1.5 full hybrid · 194 CP', transmission: 'automată', body: 'hatchback',
+    price: 21376, consumption: '4,4 l/100 km · WLTP mixt', energyRate: 4.4, energyUnit: 'litru benzină', seats: 5, size: 'mică', power: 194, warrantyYears: 7, bootLitres: 241, towCapacity: 500,
+    confirmedFeatures: ['climate', 'heated', 'heatedWheel', 'multimedia', 'camera360'],
+    confirmedSafety: ['aeb', 'blindspot', 'lane', 'camera', 'adaptiveCruise', 'crossTraffic', 'isofix'],
+    comfortEquipment: 'Climatizare automată, scaune față și volan încălzite, conform ofertei MG.',
+    description: 'Hatchback full hybrid, fără încărcare la priză, cu transmisie automată.',
+    details: 'Sistem hibrid de 194 CP. Prețul este pentru un vehicul nou din stocul MG România, cu echipare Exclusive.',
+    caveat: 'Verifică disponibilitatea exemplarului și condițiile garanției de 7 ani sau 150.000 km.',
+    source: 'https://stocuri.mgmotor.ro/mg3-hev-5-usi-exclusive-1-5l-pfi-hev-194-cp-at-ID8130', sourceName: 'MG România · ofertă de stoc',
+    extraSource: 'https://www.mgmotor.ro/servicii-post-vanzare/garantia-noastra', extraSourceName: 'MG România · garanție'
+  },
+  {
+    id: 'geelyex5', name: 'Geely EX5', version: 'Max 60,22 kWh', category: 'electrică', engine: 'electric · 218 CP · baterie 60,22 kWh', transmission: 'automată', body: 'SUV',
+    price: 42990, consumption: '425 km autonomie WLTP mixtă', rangeWltp: 425, seats: 5, size: 'medie', power: 218, bootLitres: 461,
+    description: 'SUV electric cu tracțiune față și baterie de 60,22 kWh.',
+    details: 'Echipare Max, 218 CP și portbagaj de 461 l, conform listei de prețuri a dealerului.',
+    caveat: 'Autonomia WLTP nu garantează 400 km de autostradă fără încărcare. Verifică prețul și disponibilitatea.',
+    source: 'https://geelysibiu.ro/wp-content/uploads/RO-EX5-New-Price-List-17.07.2026.pdf', sourceName: 'Geely Sibiu · listă de prețuri'
+  },
+  {
+    id: 'ioniq5', name: 'Hyundai IONIQ 5', version: 'Premium 84 kWh 2WD', category: 'electrică', engine: 'electric · 229 CP · baterie 84 kWh', transmission: 'automată', body: 'SUV',
+    price: 45375, consumption: 'autonomia și consumul: verifică fișa configurației', seats: 5, size: 'mare', power: 229,
+    description: 'O electrică dintr-o clasă mai mare, cu baterie de 84 kWh și tracțiune pe două roți.',
+    details: 'Echipare Premium, motor de 229 CP și baterie de 84 kWh. Preț recomandat fără a presupune un ecotichet.',
+    caveat: 'Verifică autonomia, încărcarea și dimensiunile pentru versiunea și roțile alese.',
+    source: 'https://www.hyundai-motor.ro/model/ioniq5/preturi', sourceName: 'Hyundai Auto România · prețuri'
+  }
+];
+
+// Warranty coverage can differ between the standard warranty and later extensions.
+const warrantyPrograms = {
+  toyota: {
+    years: 10, km: 200000,
+    text: '3 ani / 100.000 km standard, apoi Toyota Extracare până la 6 ani / 200.000 km; Toyota Relax poate continua până la 10 ani / 200.000 km, prin activări după revizii periodice la Toyota România. Relax este gratuit, dar reviziile sunt plătite; acoperirea și condițiile diferă.',
+    source: 'https://www.toyota.ro/owners/warranty/toyota-relax'
+  },
+  kia: { years: 7, km: 150000, text: 'Garanție vehicul nou: 7 ani / 150.000 km, primul termen atins; întreținere regulată și condițiile carnetului de garanție.', source: 'https://www.kia.ro/modele/sportage' },
+  chery: { years: 7, km: 150000, text: 'Garanție mecanică: 7 ani / 150.000 km, primul termen atins, sau 2 ani fără limită de kilometri. Verifică excluderile.', source: 'https://cheryromania.ro/service/' },
+  omoda: { years: 7, km: 150000, text: 'Garanție de fabrică: 7 ani / 150.000 km. Pentru persoane fizice, primii doi ani nu au limită de kilometri; verifică excluderile.', source: 'https://www.omoda-jaecoo.ro/serviciu/garantie' },
+  hyundai: { years: 5, text: '5 ani fără limită de kilometri, pentru autoturismele eligibile; anumite utilizări comerciale sunt exceptate. Verifică condițiile.', source: 'https://www.hyundai-motor.ro/garantia-hyundai' },
+  mg: { years: 7, km: 150000, text: 'Garanție vehicul: 7 ani / 150.000 km, primul termen atins; verifică excluderile și condițiile.', source: 'https://www.mgmotor.ro/servicii-post-vanzare/garantia-noastra' },
+  fordPuma: { years: 5, km: 100000, text: 'Ford Protect 2+3 ani / 100.000 km este o extensie contra cost, achiziționată înainte de prima revizie sau de împlinirea unui an, primul termen atins. Confirmă eligibilitatea și prețul; nu este inclus în prețul mașinii.', source: 'https://www.ford.ro/service/masina-mea/garantii/ford-protect/vehicule-noi' },
+  fordKuga: { years: 8, km: 160000, text: 'Ford Protect pentru Kuga FHEV: opțiunea 2+6 ani / 160.000 km este disponibilă la cerere și contra cost, cu achiziție înainte de prima revizie sau de împlinirea unui an, primul termen atins. Confirmă prețul și eligibilitatea; costul nu este inclus în prețul mașinii.', source: 'https://www.ford.ro/service/masina-mea/garantii/ford-protect/vehicule-noi' }
+};
+
+const warrantyByCar = {
+  'rav4-hev-awd': 'toyota', yariscross: 'toyota', rav4: 'toyota', toyotachr: 'toyota', yaris: 'toyota', corollasedan: 'toyota',
+  'sportage-petrol-awd': 'kia', 'sportage-hev-awd': 'kia', sportage: 'kia',
+  tiggo4: 'chery', cherytiggo7: 'chery', omoda5: 'omoda', jaecoo7: 'omoda',
+  tucson: 'hyundai', ioniq5: 'hyundai', mgzs: 'mg', mg3: 'mg',
+  fordpuma: 'fordPuma', fordkuga: 'fordKuga'
+};

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ro">
+<head><meta charset="utf-8"><title>Teste recomandări</title></head>
+<body>
+  <h1>Teste recomandări</h1>
+  <pre id="test-results">Se rulează testele…</pre>
+  <div hidden>
+    <div id="welcome"><button id="start"></button></div>
+    <section id="quiz">
+      <span id="step-label"></span><h2 id="section-title"></h2><p id="section-description"></p>
+      <span id="step-number"></span><div class="progress-track"><span id="progress"></span></div>
+      <form id="quiz-form"><div id="questions"></div><p id="form-error"></p><button id="next"></button><button type="button" id="back"></button></form>
+    </section>
+    <section id="results"></section>
+  </div>
+  <script src="cars.js"></script>
+  <script src="app.js"></script>
+  <script>
+    const failures = [];
+    let count = 0;
+    function check(condition, message) {
+      count++;
+      if (!condition) failures.push(message);
+    }
+    function setAnswers(value) {
+      Object.keys(answers).forEach(key => delete answers[key]);
+      Object.assign(answers, value);
+    }
+    const spring = cars.find(car => car.id === 'spring');
+    const xc40 = cars.find(car => car.id === 'xc40');
+    const mazda = cars.find(car => car.id === 'mazda3');
+    const yaris = cars.find(car => car.id === 'yaris');
+    const tesla = cars.find(car => car.id === 'tesla3');
+    const mazda6e = cars.find(car => car.id === 'mazda6e');
+    const mg3 = cars.find(car => car.id === 'mg3');
+    const jaecoo = cars.find(car => car.id === 'jaecoo7');
+
+    setAnswers({ budget: 70000, charging: ['none'], driving: 'highway', longTrips: 'weekly', comfort: 'high', safety: 'priority', transmission: 'automată' });
+    check(!matches(spring), 'Electrică exclusă când nu există acces la încărcare.');
+    check(matches(xc40), 'XC40 eligibil pentru profilul de autostradă, fără încărcare.');
+    check(rankCar(xc40).score > rankCar(spring).score, 'XC40 depășește Spring pentru drumuri lungi și confort.');
+    const ranked = cars.filter(matches).map(rankCar).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ro'));
+    check(ranked.some(car => car.id === 'xc40'), 'Profilul utilizatorului include XC40.');
+    renderResults();
+    check(document.querySelector('#results').textContent.includes('am exclus mașinile complet electrice'), 'Explică excluderea electricelor.');
+    check(document.querySelector('#results').textContent.includes('Siguranța este importantă pentru tine'), 'Avertizează că siguranța nu poate fi comparată corect.');
+    check(!document.querySelector('#car-spring'), 'Spring nu este afișat dacă încărcarea nu este posibilă.');
+
+    setAnswers({ budget: 70000, charging: ['public'], driving: 'highway', longTrips: 'weekly' });
+    check(!matches(spring) && matches(tesla), 'Autonomia redusă exclude Spring pentru autostradă frecventă, nu toate electricele.');
+    check(rankCar(spring).score < rankCar(xc40).score, 'Autonomia redusă și încărcarea publică scad potrivirea pentru autostradă.');
+    check(rankCar(spring).reasons.some(reason => reason.includes('autostradă')), 'Compromisul pentru autostradă este explicat.');
+    setAnswers({ budget: 70000, charging: ['home'], driving: 'city' });
+    check(matches(spring) && rankCar(spring).score > 0, 'Spring rămâne eligibil în oraș, cu încărcare acasă.');
+    setAnswers({ budget: 70000 });
+    check(matches(spring), 'Încărcarea necunoscută nu este tratată ca lipsă de acces.');
+
+    setAnswers({ budget: 70000, body: ['sedan'] });
+    check(!matches(spring) && !matches(xc40) && matches(tesla) && matches(mazda6e), 'Filtrul sedan exclude hatchback și SUV și include liftback cu profil sedan.');
+    setAnswers({ budget: 70000, body: ['sedan', 'SUV'] });
+    check(matches(tesla) && matches(xc40) && !matches(spring), 'Mai multe caroserii selectate sunt acceptate.');
+    setAnswers({ budget: 42000, body: ['sedan'], charging: ['public'], driving: 'highway', tripLength: 'over400', longTrips: 'daily' });
+    check(!matches(spring) && matches(tesla), 'Pentru sedan, 42.000 EUR și drumuri lungi Tesla rămâne eligibilă, nu Spring.');
+    check(matches(cars.find(car => car.id === 'corollasedan')) && matches(cars.find(car => car.id === 'octavia')), 'Profilul sedan include și variante fără încărcare la priză.');
+    answers.charging = ['none'];
+    check(!matches(tesla) && matches(cars.find(car => car.id === 'corollasedan')), 'Sedanul hibrid rămâne eligibil când nu există acces la încărcare.');
+    check(priceFor(mazda6e, new Date('2026-12-31T12:00:00')) === 38290 && priceFor(mazda6e, new Date('2027-01-01T12:00:00')) === 45290, 'Prețul Mazda6e revine la prețul de listă după expirarea promoției.');
+    setAnswers({ budget: 70000, body: ['sedan'], features: ['heated'] });
+    check(matches(tesla) && !matches(cars.find(car => car.id === 'bmw320d')), 'Dotările neverificate nu trec filtrul obligatoriu.');
+    setAnswers({ budget: 70000, body: ['sedan'], features: ['awd'] });
+    check(!matches(tesla) && unconfirmedFeatures(tesla).includes('awd'), 'Dotarea documentată ca absentă nu trece filtrul obligatoriu.');
+    setAnswers({ budget: 70000, parking: 'small' });
+    check(matches(spring) && !matches(tesla), 'Restricția de parcare filtrează clasele mai mari.');
+    setAnswers({ budget: 70000, warranty: 'priority', luggage: ['stroller'], tow: 'often', road: 'difficult', safety: 'priority', safetyFeatures: ['aeb'], chargingStops: 'few', driving: 'highway' });
+    check(rankCar(mg3).reasons.some(reason => reason.includes('Garanție')), 'Garanția documentată influențează clasamentul.');
+    check(rankCar(jaecoo).reasons.some(reason => reason.includes('584 l')), 'Portbagajul documentat influențează clasamentul pentru bagaje voluminoase.');
+    check(rankCar(mazda6e).reasons.some(reason => reason.includes('remorcare')), 'Remorcarea documentată influențează clasamentul.');
+    check(rankCar(tesla).reasons.some(reason => reason.includes('opri mai rar')), 'Preferința de opriri influențează clasamentul electricelor pe drumuri lungi.');
+    const toyota = cars.find(car => car.id === 'corollasedan');
+    const ford = cars.find(car => car.id === 'fordkuga');
+    const puma = cars.find(car => car.id === 'fordpuma');
+    const kia = cars.find(car => car.id === 'sportage');
+    setAnswers({ budget: 100000, warranty: 'priority', warrantyMin: '7', annualKm: 15000 });
+    check(warrantyFit(toyota) === 'meets' && warrantyFit(ford) === 'meets' && warrantyFit(kia) === 'meets', 'Toyota Relax, Ford Protect Kuga și Kia sunt luate în calcul la 7 ani.');
+    check(rankCar(toyota).score > rankCar(cars.find(car => car.id === 'bmw320d')).score, 'Preferința de garanție prioritizează varianta documentată față de una neconfirmată.');
+    check(warrantyFit(puma) === 'short' && matches(puma), 'Ford Puma rămâne eligibil când durata documentată este sub preferință.');
+    check(warrantyDetails(toyota).includes('revizii') && warrantyDetails(toyota).includes('200.000 km') && warrantyDetails(ford).includes('contra cost') && warrantyDetails(ford).includes('nu este inclus'), 'Condițiile și costurile extensiilor sunt afișate distinct.');
+    answers.annualKm = 30000;
+    check(warrantyFit(kia) === 'kilometres' && !rankCar(kia).reasons.some(reason => reason.includes('Garanție sau extensie')), 'Limita de kilometri poate împiedica punctarea pragului de 7 ani.');
+    check(warrantyDetails(kia).includes('înaintea duratei preferate'), 'Limita de kilometri este explicată utilizatorului.');
+    answers.annualKm = 15000;
+    answers.warrantyMin = '5';
+    check(warrantyFit(puma) === 'meets' && warrantyFit(cars.find(car => car.id === 'tucson')) === 'meets', 'Pragul de 5 ani include Ford Protect Puma și Hyundai.');
+    answers.warrantyMin = '2';
+    check(warrantyFit(kia) === 'meets' && warrantyFit(cars.find(car => car.id === 'bmw320d')) === 'unknown', 'Pragul de 2 ani nu transformă garanția necunoscută în garanție confirmată.');
+    setAnswers({ budget: 70000, maintenance: 2000, reliability: 'priority', home: 'apartment-city', children: '2', animals: 'often' });
+    check(profileNotes().some(note => note.includes('2000 RON/an')) && profileNotes().some(note => note.includes('Fiabilitate')) && profileNotes().some(note => note.includes('Locuință')) && profileNotes().some(note => note.includes('Scaune de copii')) && profileNotes().some(note => note.includes('animalelor')), 'Criteriile fără date comparabile au explicații personalizate.');
+    check(['bmw320d', 'audia3', 'mercedesa180', 'omoda5', 'jaecoo7', 'cherytiggo7', 'mg3', 'geelyex5'].every(id => cars.some(car => car.id === id)), 'Catalogul include mărcile solicitate.');
+    check(['duster', 'logan', 'corollasedan', 'bigster', 'octavia', 'sandero', 'yariscross', 'tucson', 'clio', 'fordpuma', 'rav4', 'kodiaq', 'bydsealu', 'golf', 'sportage', 'fordkuga', 'mgzs', 'tiguan', 'tiggo4', 'vitara', 'scala', 'taigo', 'jogger', 'toyotachr', 'scross', 'mitsubishiasx', 'subarucrosstrek'].every(id => cars.some(car => car.id === id)), 'Catalogul include modelele cerute, Mitsubishi și Subaru.');
+    const logan = cars.find(car => car.id === 'logan');
+    setAnswers({ budget: 70000 });
+    check(matchesCore(logan, new Date('2026-12-31T12:00:00')) && !matchesCore(logan, new Date('2027-01-01T12:00:00')), 'Un preț promoțional fără listă verificată nu mai este folosit după expirare.');
+    const subaru = cars.find(car => car.id === 'subarucrosstrek');
+    setAnswers({ condition: 'new', budget: 41000, body: ['SUV'], transmission: 'automată', fuel: ['mild hybrid'], features: ['climate', 'heated', 'awd', 'multimedia'] });
+    check(matches(subaru), 'Crosstrek AWD documentat corespunde profilului SUV cu dotările cerute.');
+    const cx5 = cars.find(car => car.id === 'mazdacx5-awd');
+    const scrossAuto = cars.find(car => car.id === 'scross-awd-auto');
+    const dusterAwd = cars.find(car => car.id === 'duster-tribrid-awd');
+    const sportageHev = cars.find(car => car.id === 'sportage-hev-awd');
+    check(matches(cx5) && matches(scrossAuto), 'CX-5 și S-Cross automate AWD cu dotările confirmate apar sub 41.000 EUR.');
+    renderResults();
+    check(!!document.querySelector('#car-mazdacx5-awd') && !!document.querySelector('#car-scross-awd-auto'), 'Configurațiile AWD eligibile sunt afișate în rezultate.');
+    answers.budget = 30000;
+    check(!matches(cx5) && !matches(scrossAuto), 'Bugetul exclude configurațiile AWD care îl depășesc.');
+    setAnswers({ budget: 40000, body: ['SUV'], transmission: 'automată', features: ['awd'], fuel: ['GPL'] });
+    check(matches(dusterAwd) && !matches(cars.find(car => car.id === 'duster')), 'Duster 4x4 automat GPL este distinct de Duster 4x2.');
+    answers.fuel = ['mild hybrid'];
+    check(matches(dusterAwd), 'Duster bi-carburant mild hybrid apare și la filtrul mild hybrid.');
+    answers.transmission = 'any';
+    check(matchesCore(cars.find(car => car.id === 'bigster'), new Date('2026-12-01T12:00:00')), 'Bigster mild hybrid-G apare la filtrul mild hybrid.');
+    answers.transmission = 'automată';
+    answers.fuel = ['full hybrid'];
+    answers.budget = 41000;
+    check(!matches(dusterAwd) && matches(sportageHev), 'Tribrid mild hybrid nu este confundat cu un full hybrid.');
+    answers.fuel = ['benzină'];
+    check(!matches(dusterAwd) && matches(cars.find(car => car.id === 'sportage-petrol-awd')), 'Benzina simplă exclude tribridul, dar include Sportage benzină 4x4.');
+    setAnswers({ budget: 70000, body: ['SUV'], transmission: 'automată', features: ['awd'], fuel: ['diesel'] });
+    check(matches(cars.find(car => car.id === 'kodiaq-diesel-awd')) && !matches(sportageHev), 'Kodiaq diesel AWD respectă filtrul diesel, spre deosebire de Sportage hibrid.');
+    answers.fuel = ['plug-in hybrid'];
+    check(matches(cars.find(car => car.id === 'mazdacx60-phev-awd')) && !matches(cx5), 'CX-60 PHEV AWD respectă filtrul plug-in, spre deosebire de CX-5 mild hybrid.');
+    setAnswers({ budget: 40000, body: ['SUV'], transmission: 'manuală', features: ['awd'], fuel: ['mild hybrid'] });
+    check(matches(cars.find(car => car.id === 'scross-awd-manual')) && !matches(scrossAuto), 'Cutia manuală filtrează distinct versiunile S-Cross AWD.');
+    setAnswers({ budget: 41000, features: ['awd', 'climate', 'heated'] });
+    check(!matches(dusterAwd) && !matches(sportageHev) && unconfirmedFeatures(sportageHev).includes('heated'), 'Opționalele neverificate nu sunt atribuite automat modelelor AWD.');
+    setAnswers({ budget: 70000, body: ['sedan'], transmission: 'automată', features: ['awd'] });
+    check(!matches(cx5) && !matches(dusterAwd) && matches(cars.find(car => car.id === 'bmw320d')), 'Filtrul AWD respectă în continuare caroseria și motorizarea configurației.');
+    setAnswers({ condition: 'new', budget: 50000, body: ['sedan'], transmission: 'automată', fuel: ['benzină', 'mild hybrid', 'electrică'], charging: ['public'], driving: 'highway', longTrips: 'weekly', features: ['climate', 'heated', 'awd', 'multimedia'] });
+    renderResults();
+    check(!matches(spring) && !matches(mazda6e), 'Spring nu corespunde sedanului, iar Mazda6e nu este AWD.');
+    check(document.querySelector('#results').textContent.includes('Dacă renunți la Tracțiune integrală') && document.querySelector('#results').textContent.includes('Mazda6e'), 'Mazda6e este propusă condiționat de renunțarea la AWD.');
+    check(!document.querySelector('#car-mazda6e'), 'O opțiune condiționată nu este recomandare completă.');
+    setAnswers({ condition: 'new', budget: 100000, features: ['towbar'] });
+    const expectedAlternatives = cars.filter(car => matchesCore(car) && unconfirmedFeatures(car).length).length;
+    renderResults();
+    const alternativeSection = [...document.querySelectorAll('.alternatives')].find(section => section.querySelector('h2').textContent.startsWith('Variante de verificat'));
+    check(expectedAlternatives > 5 && alternativeSection.querySelectorAll('.alternative-card').length === expectedAlternatives, 'Toate variantele de verificat sunt afișate, inclusiv după primele cinci.');
+    const cheryAlternative = alternativeSection.querySelector('[data-car-id="cherytiggo7"]');
+    check(['147 CP', 'automată', '7,0 l/100 km', 'Garanție', 'Punct bun', 'Compromis', 'Fiabilitate', 'Neverificate'].every(text => cheryAlternative.textContent.includes(text)), 'Varianta Chery afișează datele tehnice, garanția și explicațiile fără a ascunde dotările neverificate.');
+    check(cheryAlternative.querySelector('a[href="https://cheryromania.ro/service/"]') !== null, 'Garanția din variantele de verificat are sursă separată.');
+    check(carAssessment(cars.find(car => car.id === 'tucson')).includes('5 ani') && carAssessment(kia).includes('scaune față încălzite'), 'Exemplele au explicații specifice configurației.');
+    setAnswers({ condition: 'new', budget: 41000, body: ['sedan'], transmission: 'automată', fuel: ['electrică'], charging: ['public'], features: ['awd', 'towbar'] });
+    renderResults();
+    check(!document.querySelector('#results').textContent.includes('Ce ai putea reconsidera'), 'Nu sugerăm relaxarea unei singure dotări când alte dotări nu sunt confirmate.');
+
+    setAnswers({ budget: 70000, fuel: ['mild hybrid'] });
+    check(matches(mazda) && matches(xc40), 'Filtrul mild hybrid include Mazda și Volvo.');
+    check(!matches(yaris) && !matches(spring), 'Filtrul mild hybrid nu include full hybrid sau electrică.');
+    setAnswers({ budget: 70000, fuel: ['full hybrid'] });
+    check(matches(yaris) && !matches(mazda), 'Filtrul full hybrid rămâne separat.');
+    setAnswers({ budget: 20000, fuel: ['mild hybrid'] });
+    check(!matches(mazda) && !matches(xc40), 'Bugetul se aplică și pentru mild hybrid.');
+    setAnswers({ budget: 70000, comfort: 'high' });
+    check(rankCar(mazda).reasons.some(reason => reason.toLowerCase().includes('pilot automat adaptiv')), 'Motivul de confort citează dotarea documentată.');
+    check(carCard(rankCar(mazda), false).includes('2019') && carCard(rankCar(mazda), false).includes('Euro NCAP'), 'Testul istoric de siguranță are anul și sursa.');
+    step = 3;
+    renderStep();
+    check(document.querySelector('[name="fuel"][value="mild hybrid"]') !== null, 'Chestionarul oferă mild hybrid.');
+    check(document.querySelector('[data-question="fuel"]').textContent.includes('nu se încarcă la priză'), 'Chestionarul explică hibridele.');
+    setAnswers({});
+    document.querySelector('#start').click();
+    document.querySelector('[name="condition"][value="new"]').click();
+    document.querySelector('#budget').value = '70000';
+    document.querySelector('#next').click();
+    document.querySelector('[name="driving"][value="highway"]').click();
+    document.querySelector('[name="longTrips"][value="weekly"]').click();
+    document.querySelector('#next').click();
+    document.querySelector('[name="home"][value="apartment-city"]').click();
+    document.querySelector('[name="charging"][value="none"]').click();
+    document.querySelector('#next').click();
+    document.querySelector('[name="transmission"][value="automată"]').click();
+    document.querySelector('[name="fuel"][value="mild hybrid"]').click();
+    document.querySelector('[name="comfort"][value="high"]').click();
+    document.querySelector('#next').click();
+    document.querySelector('[name="safety"][value="priority"]').click();
+    document.querySelector('#next').click();
+    check(!document.querySelector('#results').hidden, 'Chestionarul ajunge la rezultate.');
+    check(!!document.querySelector('#car-xc40'), 'Fluxul complet include XC40 pentru profilul testat.');
+    check(!document.querySelector('#car-spring'), 'Fluxul complet nu afișează Spring pentru acest profil.');
+    const output = document.querySelector('#test-results');
+    output.textContent = failures.length ? `${failures.length} EȘUATE din ${count}:\n${failures.join('\n')}` : `${count} teste trecute.`;
+    document.title = failures.length ? 'TESTE EȘUATE' : 'TESTE TRECUTE';
+  </script>
+</body>
+</html>
