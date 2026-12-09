@@ -963,6 +963,287 @@ const cars = [
   }
 ];
 
+// Used-car guidance is model-level, not a catalog of vehicles currently for sale.
+const usedCars = [
+  {
+    name: 'Dacia Logan', body: ['sedan'], seats: 5, size: 'mică', fuels: ['benzină', 'GPL', 'diesel'],
+    price: [4500, 10500], maintenance: [1800, 3600], baseYear: 2019, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină aspirată sau TCe pentru utilizare mixtă; GPL doar cu instalație și revizii documentate. Dieselul are sens mai ales la drumuri lungi.',
+    watch: 'Verifică distribuția exactă după motor și VIN, ambreiajul, suspensia, pornirea la rece și eventualele pierderi de ulei. La GPL: etanșeitatea, injectoarele/reductorul și istoricul reviziilor instalației. Nu presupune că toate motoarele au aceeași distribuție.'
+  },
+  {
+    name: 'Dacia Sandero', body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'GPL', 'diesel'],
+    price: [5000, 12500], maintenance: [1900, 3800], baseYear: 2020, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină pentru drumuri scurte și mixte; GPL poate reduce costul/km dacă instalația este întreținută și documentată.',
+    watch: 'Controlează distribuția în funcție de codul motor, ambreiajul, suspensia și scurgerile. La GPL cere facturi pentru reviziile periodice și verifică funcționarea atât pe gaz, cât și pe benzină.'
+  },
+  {
+    name: 'Dacia Duster', body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'GPL', 'diesel', 'mild hybrid'],
+    price: [7500, 17500], maintenance: [2600, 5200], baseYear: 2019, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină/GPL pentru utilizare mixtă; diesel pentru rulaj extraurban mare. Alege 4x4 doar dacă îl vei folosi și bugetează revizia transmisiei.',
+    watch: 'La 4x4 controlează cuplajul, cardanul și diferențialul; verifică ambreiajul, turbina și DPF/EGR la diesel, plus suspensia și urmele de utilizare off-road. Cere o verificare pe elevator.'
+  },
+  {
+    name: 'Dacia Jogger', body: ['break'], seats: 7, size: 'mare', fuels: ['benzină', 'GPL', 'full hybrid'],
+    price: [10500, 19000], maintenance: [2600, 5000], baseYear: 2022, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină/GPL pentru cost de achiziție; full hybrid pentru trafic urban, cu diagnoză a sistemului hibrid.',
+    watch: 'Verifică istoricul de utilizare cu 7 locuri, ambreiajul și suspensia spate, sistemul GPL dacă există și funcționarea/diagnoza hibridului. Confirmă că toate locurile și centurile sunt în acte.'
+  },
+  {
+    name: 'Toyota Yaris', body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'full hybrid'],
+    price: [7000, 17000], maintenance: [2200, 4500], baseYear: 2020, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină sau full hybrid; hibridul este potrivit mai ales pentru oraș și trafic aglomerat.',
+    watch: 'La hibrid cere raport de diagnoză pentru bateria de tracțiune și verificarea ventilatorului/răcirii; verifică bateria de 12 V, frânele și istoricul complet. Frecvența problemelor raportate diferă după anul de fabricație, motorizare și întreținere.'
+  },
+  {
+    name: 'Toyota Corolla', body: ['sedan', 'hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'full hybrid', 'diesel'],
+    price: [9500, 23000], maintenance: [2500, 5000], baseYear: 2020,
+    engines: 'Benzină/full hybrid pentru oraș și utilizare mixtă; dieselurile mai vechi doar cu istoric bun și rulaj potrivit.',
+    watch: 'La hibrid verifică bateria de tracțiune, ventilatorul și bateria de 12 V. Controlează frânele, suspensia și istoricul de service; unele generații/an-model pot avea probleme de baterie auxiliară, deci nu te baza doar pe reputația mărcii.'
+  },
+  {
+    name: 'Toyota RAV4', body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'full hybrid', 'plug-in hybrid', 'diesel'],
+    price: [17500, 32000], maintenance: [3500, 7000], baseYear: 2019,
+    engines: 'Full hybrid pentru utilizare mixtă; plug-in hybrid numai dacă poți încărca regulat. Dieselul vechi necesită verificări suplimentare de emisii.',
+    watch: 'Cere diagnoză hibridă și raport de sănătate a bateriei; verifică bateria de 12 V, ventilatorul bateriei și cablajul de înaltă tensiune la AWD pentru coroziune/oxidare. Confirmă campaniile după VIN și inspectează frânele.'
+  },
+  {
+    name: 'Škoda Octavia', body: ['sedan', 'liftback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid', 'plug-in hybrid'],
+    price: [8500, 24000], maintenance: [3000, 6500], baseYear: 2019,
+    engines: 'Benzină pentru utilizare mixtă; diesel pentru drumuri lungi; DSG doar cu istoric de service și diagnoză a cutiei.',
+    watch: 'Controlează pompa de apă/termostatul la unele TSI, DPF/EGR/AdBlue la diesel și funcționarea DSG la rece și la cald. Verifică după codul motor și codul cutiei, nu doar după denumirea comercială.'
+  },
+  {
+    name: 'Volkswagen Golf', body: ['hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid', 'plug-in hybrid'],
+    price: [8000, 23500], maintenance: [3000, 6500], baseYear: 2019,
+    engines: 'TSI pentru mixt; TDI pentru autostradă și rulaj mare; DSG doar cu istoric și diagnoză. Mild hybrid/PHEV au complexitate suplimentară.',
+    watch: 'Verifică DSG și istoricul schimburilor, răcirea/pompa de apă la unele TSI, DPF/EGR/AdBlue la TDI și sistemul de 48 V sau bateria PHEV după versiune. Cere scanare completă.'
+  },
+  {
+    name: 'Hyundai Tucson', body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'mild hybrid', 'full hybrid', 'plug-in hybrid'],
+    price: [10000, 26000], maintenance: [3300, 6800], baseYear: 2019,
+    engines: 'Benzină/full hybrid pentru mixt; diesel pentru drum lung. Verifică atent DCT la versiunile automate și bateria la HEV/PHEV.',
+    watch: 'Testează cutia DCT în trafic lent și la plecarea în rampă; caută simptome de patinare sau smucituri. La diesel verifică DPF/EGR/AdBlue, la hibride diagnoza bateriei și istoricul campaniilor după VIN.'
+  },
+  {
+    name: 'Kia Sportage', body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'mild hybrid', 'full hybrid', 'plug-in hybrid'],
+    price: [9500, 27000], maintenance: [3300, 7000], baseYear: 2019,
+    engines: 'Benzină/full hybrid pentru utilizare mixtă; diesel pentru distanțe lungi. La automată, verifică explicit tipul transmisiei și istoricul ei.',
+    watch: 'Controlează DCT pentru trepidații/smucituri, DPF/EGR/AdBlue la diesel și sistemul hibrid după diagnoză. Confirmă istoricul campaniilor și garanția rămasă în scris, în funcție de data primei înmatriculări.'
+  },
+  {
+    name: 'Mazda3', body: ['hatchback', 'sedan'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid'],
+    price: [8500, 20500], maintenance: [2800, 5800], baseYear: 2019,
+    engines: 'Benzină aspirată pentru utilizare mixtă; diesel doar cu rulaj potrivit și verificare atentă a sistemului de emisii.',
+    watch: 'Verifică rugina la generațiile mai vechi și dedesubt, istoricul uleiului, ambreiajul și transmisia automată. La diesel controlează DPF, EGR și nivelul/contaminarea uleiului.'
+  },
+  {
+    name: 'Mazda CX-5', body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'mild hybrid'],
+    price: [14000, 28000], maintenance: [3500, 7200], baseYear: 2019,
+    engines: 'Benzină pentru oraș și mixt; diesel doar la drumuri lungi, cu istoric clar. AWD adaugă cost și puncte de verificat.',
+    watch: 'La diesel verifică DPF/regenerările, EGR și diluarea uleiului; la AWD controlează diferențialele și transmisia. Inspectează frânele, suspensia, coroziunea și istoricul schimburilor de ulei.'
+  },
+  {
+    name: 'Nissan Qashqai', body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid', 'full hybrid'],
+    price: [8000, 23500], maintenance: [3000, 6500], baseYear: 2019,
+    engines: 'Benzină/mild hybrid pentru mixt; full hybrid e-POWER pentru oraș și utilizare mixtă; diesel pentru autostradă. La automată verifică tipul transmisiei și cere istoricul exact.',
+    watch: 'La unele generații/motoare verifică consumul de ulei și distribuția; la CVT/DCT caută smucituri, zgomote și dovada mentenanței. La diesel verifică DPF/EGR și evită exemplarele folosite preponderent pe distanțe scurte.'
+  },
+  {
+    name: 'Renault Clio', body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'diesel', 'GPL', 'mild hybrid', 'full hybrid'],
+    price: [5500, 17500], maintenance: [2300, 5000], baseYear: 2020, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină/GPL pentru oraș și mixt; full hybrid pentru trafic urban; diesel pentru drumuri lungi.',
+    watch: 'La EDC verifică plecarea de pe loc și schimbările lente; la motoarele TCe mai vechi verifică istoricul uleiului și consumul, la diesel DPF/EGR. Pentru GPL cere facturi și verificare de etanșeitate.'
+  },
+  {
+    name: 'Renault Captur', body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'GPL', 'mild hybrid', 'full hybrid', 'plug-in hybrid'],
+    price: [8000, 20000], maintenance: [2800, 5800], baseYear: 2020,
+    engines: 'Benzină/GPL pentru mixt; full hybrid în oraș; diesel la rulaj extraurban. PHEV are sens numai cu încărcare regulată.',
+    watch: 'Verifică funcționarea EDC în trafic și la rece, electronica și sistemele multimedia; la diesel DPF/EGR, iar la GPL instalația și reviziile. La E-Tech/PHEV cere diagnoza sistemului și bateria.'
+  },
+  {
+    name: 'Peugeot 208', body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'diesel', 'mild hybrid', 'electrică'],
+    price: [6500, 17000], maintenance: [2600, 5500], baseYear: 2020, featureSupport: { ventilated: 'not-offered' },
+    engines: 'Benzină pentru oraș/mixt; diesel pentru distanțe lungi; electrica numai dacă autonomia și încărcarea se potrivesc.',
+    watch: 'La anumite motoare 1.2 PureTech cu distribuție umedă verifică istoricul uleiului, starea curelei și eventuale campanii după VIN; nu generaliza la toate generațiile. La diesel verifică AdBlue/DPF, iar la electrica raportul bateriei.'
+  },
+  {
+    name: 'Peugeot 308', body: ['hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid', 'plug-in hybrid'],
+    price: [7000, 20000], maintenance: [3000, 6500], baseYear: 2019,
+    engines: 'Benzină pentru mixt; diesel pentru drum lung; hibrid/PHEV doar după diagnoza bateriei și sistemului de înaltă tensiune.',
+    watch: 'La unele 1.2 PureTech verifică distribuția umedă și campaniile după VIN; la BlueHDi controlează AdBlue/DPF. Verifică transmisia automată și istoricul complet al reviziilor.'
+  },
+  {
+    name: 'Ford Focus', body: ['hatchback', 'sedan', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid'],
+    price: [7000, 19000], maintenance: [2900, 6200], baseYear: 2019,
+    engines: 'Benzină pentru mixt; diesel pentru autostradă; mild hybrid pentru utilizare mixtă. Confirmă distribuția exactă după cod motor.',
+    watch: 'Verifică distribuția și istoricul de ulei la EcoBoost, funcționarea cutiei automate în funcție de tip și DPF/EGR la diesel. Cere verificarea campaniilor și a eventualelor pierderi de lichid de răcire.'
+  },
+  {
+    name: 'Ford Puma', body: ['SUV'], seats: 5, size: 'mică', fuels: ['benzină', 'mild hybrid'],
+    price: [10500, 21000], maintenance: [2800, 6000], baseYear: 2021,
+    engines: 'Mild hybrid pe benzină pentru utilizare mixtă; verifică sistemul de 48 V și cutia în funcție de versiune.',
+    watch: 'Cere documentele pentru distribuția motorului exact, verifică bateria de 48 V, ambreiajul/automata și funcționarea sistemelor electrice. Controlează suspensia și urmele de reparații după accidente.'
+  },
+  {
+    name: 'Ford Kuga', body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'mild hybrid', 'full hybrid', 'plug-in hybrid'],
+    price: [11500, 29000], maintenance: [3500, 7600], baseYear: 2019,
+    engines: 'Benzină/full hybrid pentru utilizare mixtă; diesel pentru drumuri lungi; PHEV numai cu acces la încărcare și raport de baterie.',
+    watch: 'Verifică transmisia automată și istoricul schimburilor, DPF/EGR/AdBlue la diesel și bateria/încărcarea la PHEV. Confirmă campaniile după VIN și testează sistemele de asistență.'
+  },
+  {
+    name: 'Suzuki Vitara', body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'mild hybrid'],
+    price: [8500, 19500], maintenance: [2600, 5400], baseYear: 2019,
+    engines: 'Benzină sau mild hybrid; ALLGRIP doar dacă ai nevoie de 4x4 și după verificarea transmisiei.',
+    watch: 'La ALLGRIP inspectează cuplajul, diferențialul și anvelopele identice pe toate roțile; verifică bateria mild hybrid, ambreiajul și coroziunea dedesubt.'
+  },
+  {
+    name: 'BMW Seria 3', body: ['sedan', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'mild hybrid', 'plug-in hybrid'],
+    price: [10000, 31000], maintenance: [5000, 11000], baseYear: 2019,
+    engines: 'Alege motorizarea după trasee și verifică istoricul specialist; diesel pentru rulaj lung, benzină/hibrid pentru utilizare mixtă.',
+    watch: 'Verifică distribuția la motoarele cu risc cunoscut după cod și an, DPF/EGR/AdBlue la diesel, scurgerile, transmisia și sistemul xDrive. Bugetează diagnoză independentă și rezervă pentru piese premium.'
+  },
+  {
+    name: 'Volvo XC40', body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'mild hybrid', 'plug-in hybrid', 'electrică'],
+    price: [15000, 33000], maintenance: [4800, 10000], baseYear: 2020,
+    engines: 'Benzină/mild hybrid pentru mixt; PHEV/electrică numai după testul bateriei și potrivirea încărcării.',
+    watch: 'Cere diagnoză pentru modulele electronice și sistemul de propulsie, verifică transmisia, suspensia și istoricul actualizărilor software. La PHEV/EV solicită raport de sănătate a bateriei; piesele și manopera sunt de clasă premium.'
+  },
+  {
+    name: 'Dacia Logan', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['sedan'], seats: 5, size: 'mică', fuels: ['benzină', 'GPL', 'diesel'], featureSupport: { ventilated: 'not-offered' },
+    price: [2500, 5500], maintenance: [2000, 4000], maintenanceReferenceAge: 13,
+    engines: 'Benzină aspirată pentru costuri simple; GPL doar cu instalație și acte în regulă. Dieselul vechi are sens doar la rulaj extraurban și cu emisii în stare bună.',
+    watch: 'Verifică distribuția după codul motor, ambreiajul, caseta de direcție, suspensia și coroziunea. La GPL cere facturi, verificarea etanșeității și confirmarea valabilității rezervorului.'
+  },
+  {
+    name: 'Dacia Sandero', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'GPL', 'diesel'], featureSupport: { ventilated: 'not-offered' },
+    price: [3000, 6000], maintenance: [2100, 4200], maintenanceReferenceAge: 13,
+    engines: 'Benzină aspirată pentru utilizare urbană și mixtă; GPL numai cu revizii documentate. Dieselul este de luat în calcul la drumuri lungi.',
+    watch: 'Controlează distribuția conform motorului, ambreiajul, instalația electrică și rugina la praguri/aripi. Probează la rece și verifică funcționarea pe benzină și GPL.'
+  },
+  {
+    name: 'Renault Clio', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback'], seats: 5, size: 'mică', fuels: ['benzină', 'diesel', 'GPL'],
+    price: [2500, 6500], maintenance: [2200, 4500], maintenanceReferenceAge: 13,
+    engines: 'Benzină pentru oraș; diesel pentru navetă și drumuri lungi; GPL doar dacă instalația este omologată și întreținută.',
+    watch: 'Verifică ambreiajul, distribuția după motorizare, electronica și suspensia. La diesel inspectează DPF/EGR, iar la automată testează cutia la rece și în trafic lent.'
+  },
+  {
+    name: 'Opel Astra', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback', 'sedan', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'],
+    price: [2800, 6500], maintenance: [2800, 5500], maintenanceReferenceAge: 13,
+    engines: 'Benzină pentru utilizare mixtă; diesel pentru rulaj anual mare, după verificarea sistemului de emisii.',
+    watch: 'Inspectează sistemul de răcire, scurgerile, ambreiajul și suspensia; la diesel verifică DPF/EGR și turbina. Cere diagnoză pentru erori și verifică rugina pe dedesubt.'
+  },
+  {
+    name: 'Ford Focus', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback', 'sedan', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'],
+    price: [3000, 7500], maintenance: [2800, 6000], maintenanceReferenceAge: 13,
+    engines: 'Benzină aspirată pentru simplitate; diesel pentru distanțe lungi, cu DPF și EGR funcționale.',
+    watch: 'Verifică distribuția după motor, scurgerile și ambreiajul. La automată cere istoric și diagnoză a transmisiei; inspectează DPF/EGR la diesel și coroziunea.'
+  },
+  {
+    name: 'Volkswagen Golf', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'],
+    price: [4000, 8500], maintenance: [3000, 6200], maintenanceReferenceAge: 13,
+    engines: 'TSI pentru mixt și TDI pentru drumuri lungi; DSG numai cu istoric verificabil și test la rece/la cald.',
+    watch: 'Cere verificare după codul motor pentru consum de ulei, distribuție și răcire. La diesel verifică DPF/EGR, iar la DSG istoricul schimburilor și eventualele șocuri.'
+  },
+  {
+    name: 'Škoda Octavia', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['sedan', 'liftback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'],
+    price: [3500, 8500], maintenance: [3000, 6500], maintenanceReferenceAge: 13,
+    engines: 'Benzină pentru utilizare mixtă; diesel pentru rulaj mare. DSG necesită istoric clar și diagnoză.',
+    watch: 'Verifică pompa de apă/termostatul la unele TSI, DPF/EGR la diesel și cutia DSG la rece și la cald. Confirmă codurile motorului și transmisiei, nu doar denumirea.'
+  },
+  {
+    name: 'Hyundai i30', generation: '2011–2016', years: [2011, 2016], priceReferenceAge: 12.5, priceReferenceMileage: 200000,
+    body: ['hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'],
+    price: [4000, 8000], maintenance: [2600, 5200], maintenanceReferenceAge: 12.5,
+    engines: 'Benzină aspirată pentru utilizare mixtă; diesel pentru drum lung, cu istoric de service și emisii verificate.',
+    watch: 'Controlează ambreiajul, direcția, suspensia și rugina. La diesel verifică DPF/EGR și turbina; la automată testează schimbările și cere diagnoză.'
+  },
+  {
+    name: 'Toyota Auris', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['hatchback', 'break'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel', 'full hybrid'],
+    price: [4000, 9000], maintenance: [2800, 5800], maintenanceReferenceAge: 13,
+    engines: 'Benzină sau full hybrid pentru mixt/oraș; diesel numai pentru drumuri lungi și cu istoric complet.',
+    watch: 'La hibrid solicită diagnoza bateriei de tracțiune, ventilatorului și bateriei de 12 V. La diesel verifică DPF/EGR; inspectează frânele, suspensia și istoricul reviziilor.'
+  },
+  {
+    name: 'Dacia Duster', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'GPL', 'diesel'], awd: true,
+    price: [5000, 13000], maintenance: [3000, 6000], maintenanceReferenceAge: 13,
+    engines: 'Benzină/GPL pentru utilizare mixtă; diesel pentru rulaj extraurban. Au existat versiuni 4x2 și 4x4; verifică tracțiunea după VIN.',
+    watch: 'La 4x4 controlează cuplajul, cardanul și diferențialul. Verifică ambreiajul, turbina și DPF/EGR la diesel, plus suspensia și urmele de utilizare off-road.'
+  },
+  {
+    name: 'Toyota RAV4', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'full hybrid'], awd: true,
+    price: [5500, 14000], maintenance: [3500, 7000], maintenanceReferenceAge: 13,
+    engines: 'Benzină sau diesel; verifică tracțiunea exactă, iar la hibridele târzii raportul bateriei și eligibilitatea versiunii.',
+    watch: 'Controlează transmisia și sistemul AWD, rugina dedesubt și suspensia. La diesel inspectează DPF/EGR și istoricul distribuției; confirmă configurația după VIN.'
+  },
+  {
+    name: 'Mitsubishi ASX', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['SUV'], seats: 5, size: 'medie', fuels: ['benzină', 'diesel'], awd: true,
+    price: [4500, 11000], maintenance: [3200, 6500], maintenanceReferenceAge: 13,
+    engines: 'Benzină pentru mixt; diesel pentru drumuri lungi. Au existat configurații 2WD și 4WD, deci confirmă versiunea.',
+    watch: 'Verifică turbina, DPF/EGR și ambreiajul la diesel; la 4WD testează cuplajul și diferențialul. Inspectează coroziunea și disponibilitatea pieselor pentru exemplarul concret.'
+  },
+  {
+    name: 'Subaru Forester', generation: '2010–2016', years: [2010, 2016], priceReferenceAge: 13, priceReferenceMileage: 200000,
+    body: ['SUV'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'GPL'], awd: true,
+    price: [4500, 12500], maintenance: [4200, 8500], maintenanceReferenceAge: 13,
+    engines: 'Benzină pentru utilizare mixtă; GPL numai cu montaj documentat. Dieselul boxer cere verificare specializată și istoric convingător.',
+    watch: 'Solicită inspecție la specialist Subaru pentru motor, transmisie și AWD. Verifică scurgerile, ambreiajul, diferențialele, coroziunea și compatibilitatea/omologarea instalației GPL.'
+  },
+  {
+    name: 'Renault Talisman', generation: '2015–2022', years: [2015, 2022], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel'], powerRange: [110, 225], comfortPotential: true,
+    price: [10500, 22000], maintenance: [3800, 7600], featureSupport: { ventilated: 'some-trims' },
+    engines: '1.6/1.8 TCe pe benzină și 1.6/2.0 dCi diesel, în funcție de an; echipările superioare pot include scaune ventilate.',
+    watch: 'Verifică EDC la rece și la cald, istoricul schimburilor, DPF/EGR/AdBlue la diesel și electronica scaunelor/masajului. Confirmă după VIN echiparea exactă și că ventilația este funcțională.'
+  },
+  {
+    name: 'Peugeot 508', generation: '2018–2024', years: [2018, 2024], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'liftback', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'plug-in hybrid'], powerRange: [130, 225], comfortPotential: true,
+    price: [10000, 24500], maintenance: [4000, 8200],
+    engines: '1.5/2.0 BlueHDi diesel, 1.6 PureTech pe benzină și plug-in hybrid la generația recentă; echiparea diferă mult după an.',
+    watch: 'Scaunele ventilate nu sunt confirmate în acest ghid pentru 508: verifică documentația și comenzile exemplarului înainte să-l consideri potrivit. Controlează transmisia automată, sistemele AdBlue/DPF la diesel și bateria/încărcarea la PHEV.'
+  },
+  {
+    name: 'Volkswagen Passat', generation: '2014–2023', years: [2014, 2023], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'plug-in hybrid'], powerRange: [120, 272], comfortPotential: true,
+    price: [11500, 27000], maintenance: [4000, 8200], featureSupport: { ventilated: 'some-trims' },
+    engines: '1.5 TSI pe benzină, 2.0 TDI diesel și GTE plug-in hybrid la anii compatibili; ventilația scaunelor depinde de echipare/opțiuni.',
+    watch: 'La DSG cere istoric și diagnoză; la diesel verifică DPF/EGR/AdBlue, iar la GTE bateria și încărcarea. Ventilația este disponibilă doar pe unele echipări sau cu anumite opțiuni: confirmă prin VIN și probă.'
+  },
+  {
+    name: 'Ford Mondeo', generation: '2014–2022', years: [2014, 2022], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'full hybrid'], powerRange: [120, 240], comfortPotential: true,
+    price: [12500, 24000], maintenance: [4200, 8500], featureSupport: { ventilated: 'some-trims' },
+    engines: '2.0 Hybrid pe anumiți ani, 1.5 EcoBoost pe benzină și 2.0 TDCi diesel; scaunele ventilate sunt de căutat în special la Vignale.',
+    watch: 'Verifică istoricul cutiei și sistemului hibrid, DPF/EGR la diesel și electronica scaunelor. Pentru Vignale cu ventilație, cere confirmare după VIN și testează fiecare treaptă de ventilare.'
+  },
+  {
+    name: 'Mazda6', generation: '2012–2023', years: [2012, 2023], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel'], powerRange: [145, 194], comfortPotential: true,
+    price: [13500, 27000], maintenance: [3800, 8000], featureSupport: { ventilated: 'some-trims' },
+    engines: '2.0/2.5 Skyactiv-G pe benzină și 2.2 Skyactiv-D diesel; scaunele ventilate pot exista în echipări superioare, în funcție de an și piață.',
+    watch: 'Verifică atent 2.2 diesel: DPF, diluarea uleiului și istoricul reviziilor; inspectează rugina, suspensia și transmisia. Confirmă dacă echiparea concretă are scaune ventilate, deoarece dotarea diferă după piață.'
+  },
+  {
+    name: 'Škoda Superb', generation: '2015–2023', years: [2015, 2023], priceReferenceAge: 7, priceReferenceMileage: 120000,
+    body: ['sedan', 'liftback', 'break'], seats: 5, size: 'mare', fuels: ['benzină', 'diesel', 'plug-in hybrid'], powerRange: [120, 280], comfortPotential: true,
+    price: [11500, 27000], maintenance: [3900, 8000], featureSupport: { ventilated: 'some-trims' },
+    engines: '1.5/2.0 TSI pe benzină, 2.0 TDI diesel și iV plug-in hybrid la anii compatibili; unele echipări L&K pot avea ventilație în scaune.',
+    watch: 'Controlează DSG și sistemul de răcire la TSI, DPF/EGR/AdBlue la diesel și bateria/încărcarea la iV. Confirmă echiparea L&K și ventilația prin VIN; denumirea nivelului nu garantează identic dotările în toate piețele.'
+  }
+];
+
 // Warranty coverage can differ between the standard warranty and later extensions.
 const warrantyPrograms = {
   toyota: {

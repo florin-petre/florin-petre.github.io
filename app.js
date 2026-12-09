@@ -93,7 +93,7 @@ function renderQuestion(q, index) {
     }).join('')}</div>`;
   }
   const usedNotice = q.id === 'condition' && (saved === 'used' || saved === 'both')
-    ? '<p class="question-hint"><b>Momentan nu avem oferte second-hand verificate.</b> Dacă alegi ambele variante, rezultatele vor conține doar mașini noi.</p>' : '';
+    ? '<p class="question-hint"><b>Pentru SH oferim repere, nu anunțuri.</b> Rezultatele vor estima intervale de preț și întreținere după buget, vechime, kilometraj și utilizare; nu reprezintă mașini disponibile sau configurații exacte.</p>' : '';
   return `<fieldset class="question" data-question="${q.id}"><legend><span class="question-number">${String(index + 1).padStart(2, '0')}</span><span>${q.title}${q.required ? ' <span class="required">*</span>' : ''}</span></legend>${hint}${input}${usedNotice}</fieldset>`;
 }
 
@@ -190,8 +190,11 @@ function carSpecifications(car) {
   return `<p><b>Motorizare:</b> ${car.engine} · <b>Putere:</b> ${car.power ? `${car.power} CP` : 'neconfirmată pentru această configurație'} · <b>Cutie:</b> ${car.transmission} · <b>Consum / autonomie:</b> ${car.consumption}.</p>`;
 }
 
-function carAssessment(car) {
+function carAssessment(car, isAlternative = false) {
   const benefits = {
+    'sandero-tce-clima': 'Hatchback de clasă mică, ușor de manevrat în oraș; motor 1.0 TCe de 100 CP și consum mixt WLTP de 5,3–5,4 l/100 km. Rețeaua Dacia și disponibilitatea obișnuită a pieselor pot ajuta la service, dar nu garantează fiabilitatea sau un cost fix al reparațiilor.',
+    'sandero-ecog-clima': 'Hatchback de clasă mică, cu benzină și GPL; GPL-ul poate reduce costul pe kilometru dacă alimentarea și reviziile sunt convenabile. Consumul WLTP este 6,8–7,2 l/100 km pe GPL sau 5,4–5,7 l/100 km pe benzină.',
+    sandero: 'Hatchback de clasă mică, ușor de manevrat în oraș; motor 1.0 TCe de 100 CP și consum mixt WLTP de 5,3–5,4 l/100 km. Rețeaua Dacia și disponibilitatea obișnuită a pieselor pot ajuta la service, dar nu garantează fiabilitatea sau un cost fix al reparațiilor.',
     sportage: 'Climatizare automată și scaune față încălzite documentate pentru acest exemplar.',
     'sportage-petrol-awd': 'Tracțiune integrală și 180 CP, cu portbagaj indicat la 591 l.',
     'sportage-hev-awd': 'Full hybrid cu 239 CP și tracțiune integrală, fără încărcare la priză.',
@@ -210,7 +213,202 @@ function carAssessment(car) {
     omoda5: 'Portbagajul indicat este de 372 l; verifică dacă încape bagajul tău.'
   };
   const equipment = car.confirmedFeatures?.length ? optionLabels('features', car.confirmedFeatures).join(', ') : 'dotări insuficient documentate';
-  return `<p><b>Punct bun:</b> ${benefits[car.id] || car.description}</p><p><b>Compromis / de verificat:</b> ${tradeoffs[car.id] || car.caveat}</p><p><b>Dotări și preț:</b> ${formatPrice(priceFor(car))} preț de referință; ${equipment}. Nu include costul total de utilizare sau opționalele neconfirmate.</p><p><b>Confort:</b> ${car.comfortEquipment || 'Nu avem suficiente dotări de confort documentate pentru comparație.'} Confortul real necesită un test-drive.</p><p><b>Fiabilitate:</b> nu avem date comparabile pentru această motorizare; garanția nu dovedește fiabilitatea. Verifică istoricul modelului și costurile de service.</p>`;
+  const unmet = unconfirmedFeatures(car);
+  const profileTradeoffs = [];
+  if (isAlternative && unmet.length) profileTradeoffs.push(`dotări obligatorii neconfirmate: ${optionLabels('features', unmet).join(', ')}`);
+  if (answers.power === 'high' && car.power < 150) profileTradeoffs.push(`are ${car.power} CP, sub pragul de 150 CP folosit în clasament pentru preferința de putere`);
+  const unknownSafety = (answers.safetyFeatures || []).filter(feature => !(car.confirmedSafety || []).includes(feature));
+  if (isAlternative && unknownSafety.length) profileTradeoffs.push(`sisteme de siguranță dorite neverificate: ${optionLabels('safetyFeatures', unknownSafety).join(', ')}`);
+  const compromise = isAlternative
+    ? profileTradeoffs.join('. ') || 'Nu avem suficiente date comparative pentru a numi un compromis specific.'
+    : tradeoffs[car.id] || 'Nu avem suficiente date comparative pentru a numi un compromis specific.';
+  return `<p><b>Punct bun:</b> ${benefits[car.id] || car.description}</p><p><b>Compromis / de verificat:</b> ${compromise}</p><p><b>Dotări și preț:</b> ${formatPrice(priceFor(car))} preț de referință; ${equipment}. Nu include costul total de utilizare sau opționalele neconfirmate.</p><p><b>Confort:</b> ${car.comfortEquipment || 'Nu avem suficiente dotări de confort documentate pentru comparație.'} Confortul real necesită un test-drive.</p><p><b>Fiabilitate:</b> nu avem date comparabile pentru această motorizare; garanția nu dovedește fiabilitatea. Verifică istoricul modelului și costurile de service.</p><p><b>Preț și disponibilitate:</b> ${car.caveat}</p>`;
+}
+
+function usedYearRange(car) {
+  if (!car.years) return null;
+  const currentYear = new Date().getFullYear();
+  const firstYear = answers.age === undefined
+    ? car.years[0]
+    : Math.max(car.years[0], currentYear - Number(answers.age));
+  const lastYear = Math.min(car.years[1], currentYear);
+  return firstYear <= lastYear ? [firstYear, lastYear] : null;
+}
+
+function usedTargetAge(car) {
+  const years = usedYearRange(car);
+  if (years) return new Date().getFullYear() - (years[0] + years[1]) / 2;
+  const referenceAge = car.priceReferenceAge || 7;
+  if (answers.age === undefined) return referenceAge;
+  return Math.max(1, Math.min(referenceAge, Number(answers.age) - 1));
+}
+
+function usedPriceRange(car) {
+  const targetAge = usedTargetAge(car);
+  const referenceAge = car.priceReferenceAge || 7;
+  const ageFactor = Math.max(0.65, Math.min(1.45, 1 + (referenceAge - targetAge) * 0.045));
+  const referenceMileage = car.priceReferenceMileage || 120000;
+  const mileageFactor = answers.mileage === undefined
+    ? 1
+    : Math.max(0.88, Math.min(1.12, 1 + (referenceMileage - Number(answers.mileage)) / 100000 * 0.12));
+  const factor = ageFactor * mileageFactor;
+  return car.price.map(value => Math.round(value * factor / 500) * 500);
+}
+
+function usedMaintenanceRange(car) {
+  const typicalAge = usedTargetAge(car);
+  const referenceAge = car.maintenanceReferenceAge || car.priceReferenceAge || 7;
+  const annualKm = answers.annualKm === undefined ? 15000 : Number(answers.annualKm);
+  const mileageFactor = Math.max(0.7, Math.min(1.8, annualKm / 15000));
+  const ageFactor = Math.max(0.85, Math.min(1.3, 1 + (typicalAge - referenceAge) * 0.025));
+  return car.maintenance.map(value => Math.round(value * mileageFactor * ageFactor / 100) * 100);
+}
+
+const usedAwdModels = ['Dacia Duster', 'Toyota RAV4', 'Hyundai Tucson', 'Kia Sportage', 'Mazda CX-5', 'Nissan Qashqai', 'Ford Kuga', 'Suzuki Vitara', 'BMW Seria 3', 'Volvo XC40'];
+const usedAutomaticOnly = ['Volvo XC40'];
+
+function usedCarRecommendations() {
+  if (Number(answers.age) === 0) return [];
+  return usedCars.map(entry => {
+    const car = {
+      ...entry,
+      awd: Boolean(entry.awd || usedAwdModels.includes(entry.name)),
+      gearboxes: usedAutomaticOnly.includes(entry.name) ? ['automată'] : ['manuală', 'automată']
+    };
+    if (car.years && !usedYearRange(car)) return null;
+    if (answers.body?.length && !answers.body.some(type => car.body.includes(type))) return null;
+    if (answers.fuel?.length && !answers.fuel.some(type => car.fuels.includes(type))) return null;
+    if (answers.passengers && Number(answers.passengers) > car.seats) return null;
+    if (answers.parking === 'small' && car.size !== 'mică') return null;
+    if (answers.transmission && answers.transmission !== 'any' && !car.gearboxes.includes(answers.transmission)) return null;
+    if (answers.features?.includes('awd') && !car.awd) return null;
+    const requiredEquipment = (answers.features || []).filter(feature => feature !== 'awd');
+    if (requiredEquipment.some(feature => car.featureSupport?.[feature] === 'not-offered')) return null;
+    const price = usedPriceRange(car);
+    if (price[0] > Number(answers.budget)) return null;
+    let score = 0;
+    const reasons = [];
+    if (answers.body?.some(type => car.body.includes(type))) {
+      score += 4;
+      reasons.push(`Caroserie acceptată: ${car.body.join(', ')}.`);
+    }
+    if (answers.fuel?.length) {
+      score += 2;
+      reasons.push(`Are motorizări de căutat din categoria: ${answers.fuel.filter(type => car.fuels.includes(type)).join(', ')}.`);
+    }
+    if (answers.transmission && answers.transmission !== 'any') {
+      score += 1;
+      reasons.push(`Există variante SH cu cutie ${answers.transmission}; verifică exact exemplarul și costul transmisiei.`);
+    }
+    if (answers.features?.includes('awd')) {
+      score += 1;
+      reasons.push('Există versiuni cu tracțiune integrală, dar intervalul afișat nu garantează că un exemplar AWD intră în buget.');
+    }
+    const supportedEquipment = requiredEquipment.filter(feature => car.featureSupport?.[feature] === 'some-trims');
+    const unverifiedEquipment = requiredEquipment.filter(feature => car.featureSupport?.[feature] !== 'some-trims');
+    if (supportedEquipment.length) {
+      score += Math.min(supportedEquipment.length * 5, 10);
+      reasons.push(`Unele echipări ale modelului pot avea ${optionLabels('features', supportedEquipment).join(', ')}; confirmă anul, nivelul de echipare și prezența lor pe exemplarul concret.`);
+    }
+    if (unverifiedEquipment.length) {
+      score -= Math.min(unverifiedEquipment.length * 2, 4);
+      reasons.push(`Ghidul nu confirmă la nivel de model ${optionLabels('features', unverifiedEquipment).join(', ')}; nu presupune că dotările sunt prezente.`);
+    }
+    if (answers.parking === 'small' && car.size === 'mică') score += 2;
+    if (Number(answers.passengers) >= 5 && car.seats >= Number(answers.passengers)) score += 1;
+    if (price[1] <= Number(answers.budget)) {
+      score += 1;
+      reasons.push('Intervalul orientativ se încadrează în bugetul declarat.');
+    } else {
+      reasons.push('Doar partea inferioară a intervalului estimativ se încadrează în buget; va conta mult anul, kilometrajul și starea.');
+    }
+    const maintenance = usedMaintenanceRange(car);
+    if (answers.maintenance !== undefined) {
+      if (maintenance[1] <= Number(answers.maintenance)) {
+        score += 3;
+        reasons.push('Estimarea anuală de întreținere se încadrează în plafonul declarat.');
+      } else if (maintenance[0] <= Number(answers.maintenance)) {
+        score += 1;
+        reasons.push('Plafonul de întreținere acoperă doar limita inferioară a estimării.');
+      } else {
+        score -= 2;
+        reasons.push('Estimarea anuală de întreținere depășește plafonul declarat.');
+      }
+    }
+    const cityUse = answers.driving === 'city' || answers.tripLength === 'short' || answers.tripLength === 'medium';
+    const longUse = answers.driving === 'highway' || ['over400', '300to400', '150to300'].includes(answers.tripLength) || ['weekly', 'daily'].includes(answers.longTrips);
+    if (cityUse && car.fuels.includes('full hybrid')) {
+      score += 2;
+      reasons.push('Versiunile full hybrid pot fi potrivite pentru trafic urban, fără încărcare la priză.');
+    } else if (cityUse && car.size === 'mică') {
+      score += 1;
+      reasons.push('Dimensiunile de clasă mică pot ajuta în oraș; verifică parcarea și vizibilitatea.');
+    }
+    if (longUse && car.size !== 'mică') {
+      score += 1;
+      reasons.push('Clasa medie/mare poate fi mai potrivită pentru drumuri lungi; verifică scaunele și zgomotul la test-drive.');
+    }
+    if (answers.power === 'high' && car.powerRange?.[1] >= 150) {
+      score += 2;
+      reasons.push(`Există motorizări ale modelului de până la ${car.powerRange[1]} CP; verifică exact motorul și puterea din acte.`);
+    }
+    if (answers.comfort === 'high' && (car.comfortPotential || car.size === 'mare')) {
+      score += 2;
+      reasons.push('Clasa medie/mare sau echipările superioare pot oferi mai mult confort; verifică scaunele și dotările exemplarului.');
+    }
+    if (answers.reliability === 'high' || answers.reliability === 'priority') {
+      score += car.maintenance[1] <= 5000 ? 2 : 0;
+      reasons.push('Punem în față un cost estimativ de întreținere mai moderat, nu o garanție de fiabilitate.');
+    }
+    if (answers.runningCost === 'high' && car.maintenance[1] > 6500) score -= 2;
+    return { ...car, score, reasons, price, maintenance };
+  }).filter(Boolean).sort((a, b) => b.score - a.score || a.maintenance[1] - b.maintenance[1] || a.name.localeCompare(b.name, 'ro')).slice(0, 8);
+}
+
+function usedCarCard(car) {
+  const age = answers.age === undefined ? 'fără limită de vechime indicată' : `maximum ${answers.age} ani`;
+  const mileage = answers.mileage === undefined ? 'fără plafon de kilometraj indicat' : `maximum ${new Intl.NumberFormat('ro-RO').format(answers.mileage)} km`;
+  const years = usedYearRange(car);
+  const yearText = years ? ` · ani model: ${years[0]}–${years[1]}` : '';
+  const requestedFeatures = (answers.features || []).filter(feature => feature !== 'awd');
+  const requestedSafety = answers.safetyFeatures || [];
+  const equipmentCaveat = requestedFeatures.length || requestedSafety.length || answers.power === 'high'
+    ? `<p><b>Dotări și putere:</b> ${requestedFeatures.length ? `verifică pe fiecare exemplar: ${optionLabels('features', requestedFeatures).join(', ')}. ` : ''}${requestedSafety.length ? `Sistemele de siguranță dorite (${optionLabels('safetyFeatures', requestedSafety).join(', ')}) depind de an și echipare. ` : ''}${answers.power === 'high' ? 'Puterea exactă depinde de motor și echipare.' : ''}Ghidul nu garantează dotări sau motorizări pe o mașină anume.</p>`
+    : '';
+  const maintenanceFit = answers.maintenance === undefined
+    ? 'Nu ai indicat un plafon anual pentru întreținere.'
+    : answers.maintenance >= car.maintenance[1]
+      ? 'Intervalul estimativ se încadrează în plafonul anual declarat.'
+      : answers.maintenance >= car.maintenance[0]
+        ? 'Plafonul declarat acoperă limita inferioară, dar poate fi depășit într-un an cu reparații.'
+        : 'Plafonul declarat este sub estimarea orientativă; poate fi prea strâns pentru acest model.';
+  return `<article class="alternative-card used-card" data-used-model="${car.name}">
+    <h3>${car.name}${car.generation ? ` · ${car.generation}` : ''}</h3>
+    <p><b>Interval orientativ de achiziție:</b> ${formatPrice(car.price[0])}–${formatPrice(car.price[1])} · pentru un exemplar SH, ajustat după vechimea și kilometrajul acceptate. Nu este ofertă și nu indică mașini aflate la vânzare.</p>
+    <p><b>Vechime și rulaj urmărite:</b> ${age}${yearText}; ${mileage}. ${!car.years && answers.age !== undefined ? 'Acest ghid nu are o generație cu ani model confirmați; verifică anul exemplarului separat.' : ''}Cu cât restricțiile sunt mai stricte, cu atât poate scădea numărul de exemplare potrivite sau crește prețul.</p>
+    <p><b>Motorizări de căutat:</b> ${car.engines}</p>
+    <p><b>Întreținere și reparații, estimativ:</b> ${new Intl.NumberFormat('ro-RO').format(car.maintenance[0])}–${new Intl.NumberFormat('ro-RO').format(car.maintenance[1])} RON/an la circa ${new Intl.NumberFormat('ro-RO').format(answers.annualKm || 15000)} km/an. ${maintenanceFit}</p>
+    <p><b>La ce să fii atent:</b> ${car.watch}</p>
+    ${equipmentCaveat}
+    <p><b>De ce se potrivește:</b> ${car.reasons.join(' ')}</p>
+  </article>`;
+}
+
+function usedResultsContent(recommendations) {
+  if (!recommendations.length) {
+    return `<div class="empty-state"><span class="empty-icon">↗</span><h2>Nu am găsit repere SH în limitele indicate.</h2><p>Acestea sunt recomandări orientative de modele, nu anunțuri disponibile. Încearcă să mărești bugetul ori să relaxezi vechimea, kilometrajul, caroseria sau motorizarea. Nu vom inventa o configurație sau un preț exact.</p></div>`;
+  }
+  const fitChecks = [];
+  if (answers.safety === 'very' || answers.safety === 'priority') {
+    fitChecks.push('Siguranța nu este folosită la clasare fără date comparabile; verifică generația și anul exact, echiparea de siguranță și istoricul VIN.');
+  }
+  if (Number(answers.children) > 0) {
+    fitChecks.push('Pentru scaunele de copii, testează montarea fizică în exemplarul ales; numărul de locuri nu confirmă compatibilitatea sau spațiul.');
+  }
+  if (answers.luggage?.length || answers.animals === 'often') {
+    fitChecks.push(`Pentru bagaje${answers.animals === 'often' ? ' și transportul animalelor' : ''}, verifică volumul și forma portbagajului și probează obiectele reale; ghidul nu are măsurători comparabile pentru fiecare model.`);
+  }
+  return `<section class="alternatives used-recommendations"><span class="eyebrow">SECOND-HAND · MODELE DE CĂUTAT</span><h2>Repere potrivite profilului tău (${recommendations.length})</h2><p>Ordinea folosește bugetul, vechimea, kilometrajul, caroseria, motorizarea, utilizarea și rezerva de întreținere. Reperele de preț diferă după generație: modelele fără ani indicați pornesc de la circa 7 ani și 120.000 km, iar generațiile 2010–2016 de la circa 13 ani și 200.000 km. Generațiile cu ani expliciți sunt limitate la anii care respectă vechimea aleasă; ghidurile fără ani exacți rămân estimări la nivel de model. Prețurile sunt repere largi, ajustate orientativ, nu provin din monitorizarea anunțurilor live și nu garantează disponibilitatea. Costul anual include revizia uzuală, consumabile și o rezervă modestă pentru reparații; exclude combustibilul, RCA, ITP, impozitul și defecțiunile majore. Estimarea pornește de la aproximativ 15.000 km/an, service independent și un exemplar în stare normală. Pentru fiecare exemplar: verificare independentă, diagnoză, istoric și inspecție după VIN.</p>${fitChecks.length ? `<div class="notice"><b>Verificări importante pentru profilul tău:</b><ul>${fitChecks.map(check => `<li>${check}</li>`).join('')}</ul></div>` : ''}${recommendations.map(usedCarCard).join('')}</section>`;
 }
 
 function rankCar(car) {
@@ -280,9 +478,11 @@ function profileNotes() {
     const limits = [];
     if (answers.age !== undefined) limits.push(`maximum ${answers.age} ani`);
     if (answers.mileage !== undefined) limits.push(`maximum ${answers.mileage} km`);
-    notes.push(`Pentru SH ai indicat ${limits.join(' și ')}; nu avem oferte SH pe care să aplicăm aceste limite.`);
+    notes.push(`Pentru SH aplicăm ${limits.join(' și ')} la intervale orientative de modele, nu la anunțuri sau exemplare verificate.`);
   }
-  if (answers.maintenance !== undefined) notes.push(`Bugetul de întreținere de ${answers.maintenance} RON/an nu poate fi comparat încă: lipsesc devize și istorice comparabile.`);
+  if (answers.maintenance !== undefined) notes.push(answers.condition === 'new'
+    ? `Bugetul de întreținere de ${answers.maintenance} RON/an nu poate fi comparat responsabil pentru mașinile noi: lipsesc devize comparabile.`
+    : `Bugetul de întreținere de ${answers.maintenance} RON/an este comparat orientativ cu intervalele SH; nu este deviz și nu acoperă o defecțiune majoră.`);
   if (answers.runningCost) notes.push(`Costul total de utilizare: ${label('runningCost')}. Nu îl putem compara complet; estimările de combustibil disponibile nu includ întreținerea, asigurarea sau taxele.`);
   if (answers.annualKm) notes.push(`Pentru ${answers.annualKm} km/an poți calcula costul estimat al combustibilului acolo unde există consum WLTP documentat.`);
   if (answers.driving) notes.push(`Utilizare declarată: ${label('driving')}. Clasamentul ține cont doar de regulile explicate la fiecare mașină, nu de un consum real măsurat pe traseul tău.`);
@@ -321,7 +521,7 @@ function carCard(car, featured) {
     ${confirmedSafety.length ? `<p class="detail"><b>Sisteme dorite documentate:</b> ${optionLabels('safetyFeatures', confirmedSafety).join(', ')}.</p>` : ''}
     ${unknownSafety.length ? `<p class="detail caveat"><b>Sisteme dorite neverificate:</b> ${optionLabels('safetyFeatures', unknownSafety).join(', ')}. Neverificat nu înseamnă absent.</p>` : ''}
     <div class="detail">${carAssessment(car)}<p>${warrantyDetails(car)}</p></div>
-    <p class="detail"><b>Configurație:</b> ${car.details}</p><p class="detail caveat"><b>De verificat:</b> ${car.caveat}</p>${car.safetyHistory ? `<p class="detail"><b>Siguranță, test istoric:</b> ${car.safetyHistory} <a href="${car.safetySource}" target="_blank" rel="noopener noreferrer">Euro NCAP ↗</a></p>` : ''}${calculator}
+    <p class="detail"><b>Configurație:</b> ${car.details}</p>${car.safetyHistory ? `<p class="detail"><b>Siguranță, test istoric:</b> ${car.safetyHistory} <a href="${car.safetySource}" target="_blank" rel="noopener noreferrer">Euro NCAP ↗</a></p>` : ''}${calculator}
     <a class="source-link" href="${car.source}" target="_blank" rel="noopener noreferrer">${car.sourceName} <span>↗</span></a>
     ${car.extraSource ? `<br><a class="source-link" href="${car.extraSource}" target="_blank" rel="noopener noreferrer">${car.extraSourceName} <span>↗</span></a>` : ''}
     ${car.equipmentSource ? `<br><a class="source-link" href="${car.equipmentSource}" target="_blank" rel="noopener noreferrer">Ofertă Volvo · dotări <span>↗</span></a>` : ''}
@@ -330,6 +530,7 @@ function carCard(car, featured) {
 
 function renderResults() {
   const isUsed = answers.condition === 'used';
+  const usedRecommendations = answers.condition === 'new' ? [] : usedCarRecommendations();
   const sortByFit = (a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ro');
   const ranked = isUsed ? [] : cars.filter(matches).map(rankCar).sort(sortByFit);
   const alternatives = isUsed ? [] : cars.filter(car => matchesCore(car) && unconfirmedFeatures(car).length).map(rankCar).sort(sortByFit);
@@ -338,10 +539,14 @@ function renderResults() {
     return missing.length === 1 && (car.missingFeatures || []).includes(missing[0]);
   });
   const expired = isUsed ? [] : cars.filter(car => priceReferenceExpired(car));
-  const countText = isUsed ? 'Second-hand, fără estimări inventate.' : `${ranked.length} ${ranked.length === 1 ? 'configurație găsită' : 'configurații găsite'} în catalogul nostru.`;
+  const countText = isUsed
+    ? `${usedRecommendations.length} ${usedRecommendations.length === 1 ? 'reper SH' : 'repere SH'} orientative.`
+    : answers.condition === 'both'
+      ? `${ranked.length} configurații noi și ${usedRecommendations.length} repere SH orientative.`
+      : `${ranked.length} ${ranked.length === 1 ? 'configurație găsită' : 'configurații găsite'} în catalogul nostru.`;
   let content = '';
   if (isUsed) {
-    content = `<div class="empty-state"><span class="empty-icon">↗</span><h2>Nu avem încă oferte second-hand verificate.</h2><p>Prețul, kilometrajul, vechimea și starea diferă de la o mașină la alta. În această versiune nu putem recomanda responsabil un exemplar sau verifica bugetul pentru piața SH.</p><p>Poți modifica alegerea în „Nouă” sau „Sunt deschis la ambele” pentru a vedea catalogul actual de mașini noi.</p></div>`;
+    content = usedResultsContent(usedRecommendations);
   } else if (!ranked.length) {
     content = `<div class="empty-state"><span class="empty-icon">↗</span><h2>Nicio configurație nu trece filtrele.</h2><p>Catalogul este limitat. Verifică bugetul, caroseria, restricțiile de parcare, numărul de pasageri, cutia, motorizările, încărcarea și dotările obligatorii. O dotare neverificată nu înseamnă neapărat că lipsește.</p></div>`;
   } else {
@@ -355,21 +560,28 @@ function renderResults() {
       <div class="cards">${ranked.map((car, index) => `<div id="car-${car.id}">${carCard(car, index === 0 && car.score > 0 && (ranked.length === 1 || car.score > ranked[1].score))}</div>`).join('')}</div>`;
   }
   const relaxationContent = relaxations.length ? `<section class="alternatives"><span class="eyebrow">DOAR DACĂ SCHIMBI O CERINȚĂ</span><h2>Ce ai putea reconsidera</h2><p>Aceste configurații respectă celelalte filtre și au confirmate celelalte dotări obligatorii, dar nu sunt potriviri complete. Nu modificăm răspunsurile tale.</p>${relaxations.map(car => `<article class="alternative-card"><h3>${car.name} · ${car.version}</h3><p>Dacă renunți la <b>${optionLabels('features', unconfirmedFeatures(car))[0]}</b>: ${formatPrice(priceFor(car))}${car.promo && priceFor(car) !== car.price ? ` promoțional (listă ${formatPrice(car.price)}; condiții și stoc limitat)` : ''}.</p><p>Dotarea respectivă lipsește din această configurație. ${car.caveat}</p><a href="${car.source}" target="_blank" rel="noopener noreferrer">Verifică sursa ↗</a></article>`).join('')}</section>` : '';
-  const alternativeContent = alternatives.length ? `<section class="alternatives"><span class="eyebrow">NU SUNT POTRIVIRI CONFIRMATE</span><h2>Variante de verificat (${alternatives.length})</h2><p>Acestea nu apar ca recomandări: cel puțin o dotare obligatorie lipsește sau nu este documentată în catalog. Pentru unele dotări pot fi necesare alte echipări sau opționale, cu alt preț.</p>${alternatives.map(car => {
+  const alternativeContent = alternatives.length ? `<section class="alternatives"><span class="eyebrow">NU SUNT POTRIVIRI CONFIRMATE</span><h2>Variante de verificat (${alternatives.length})</h2><p>Aceste versiuni trec filtrele de bază aplicabile profilului tău, dar nu sunt recomandări complete deoarece cel puțin o dotare obligatorie lipsește sau nu este confirmată. În fiecare fișă indicăm exact ce ai cerut și ce știm despre acea dotare.</p>${alternatives.map(car => {
     const missing = unconfirmedFeatures(car).filter(feature => (car.missingFeatures || []).includes(feature));
     const unknown = unconfirmedFeatures(car).filter(feature => !(car.missingFeatures || []).includes(feature));
-    return `<article class="alternative-card" data-car-id="${car.id}"><h3>${car.name} · ${car.version}</h3><p>Preț de referință: ${formatPrice(priceFor(car))}${car.promo && priceFor(car) !== car.price ? ` promoțional (listă ${formatPrice(car.price)}; condiții și stoc limitat)` : ''}.</p>${carSpecifications(car)}<p>${warrantyDetails(car)}</p>${carAssessment(car)}${missing.length ? `<p><b>Lipsesc în această configurație:</b> ${optionLabels('features', missing).join(', ')}.</p>` : ''}${unknown.length ? `<p><b>Neverificate, nu neapărat absente:</b> ${optionLabels('features', unknown).join(', ')}.</p>` : ''}<a href="${car.source}" target="_blank" rel="noopener noreferrer">Sursa configurației ↗</a>${car.extraSource ? ` · <a href="${car.extraSource}" target="_blank" rel="noopener noreferrer">${car.extraSourceName} ↗</a>` : ''}</article>`;
+    const required = answers.features || [];
+    const reason = [
+      missing.length ? `lipsesc în această configurație: ${optionLabels('features', missing).join(', ')}` : '',
+      unknown.length ? `nu sunt confirmate în sursele consultate: ${optionLabels('features', unknown).join(', ')}` : ''
+    ].filter(Boolean).join('; ');
+    return `<article class="alternative-card" data-car-id="${car.id}"><h3>${car.name} · ${car.version}</h3>${required.length ? `<p><b>Ai cerut obligatoriu:</b> ${optionLabels('features', required).join(', ')}.</p>` : ''}<p><b>De ce nu a fost recomandată:</b> ${reason}. O dotare neconfirmată nu înseamnă automat că lipsește, dar nu o putem promite pentru această versiune.</p><p>Preț de referință: ${formatPrice(priceFor(car))}${car.promo && priceFor(car) !== car.price ? ` promoțional (listă ${formatPrice(car.price)}; condiții și stoc limitat)` : ''}.</p>${carSpecifications(car)}<p>${warrantyDetails(car)}</p>${carAssessment(car, true)}<a href="${car.source}" target="_blank" rel="noopener noreferrer">Sursa configurației ↗</a>${car.extraSource ? ` · <a href="${car.extraSource}" target="_blank" rel="noopener noreferrer">${car.extraSourceName} ↗</a>` : ''}</article>`;
   }).join('')}</section>` : '';
   results.innerHTML = `<div class="results-heading"><div><span class="eyebrow"><span class="spark">✳</span> PROFILUL TĂU ESTE GATA</span><h1>Hai să vedem<br><em>ce ți se potrivește.</em></h1><p>${countText}</p></div><button class="button button-outline" id="edit-answers" type="button">← Modifică răspunsurile</button></div>
-    ${answers.condition === 'both' ? '<div class="notice"><b>Și despre second-hand:</b> deocamdată afișăm numai mașini noi. Nu avem oferte SH verificate pentru compararea prețului și stării.</div>' : ''}
+    ${answers.condition === 'both' ? '<div class="notice"><b>Second-hand:</b> mai jos găsești repere de modele și intervale estimative, nu linkuri către anunțuri sau configurații disponibile. Prețul și starea fiecărui exemplar se verifică separat.</div>' : ''}
     ${!isUsed && answers.charging?.includes('none') ? '<div class="notice"><b>Încărcare:</b> ai indicat că nu ai acces practic la încărcare, așa că am exclus mașinile complet electrice. Hibridele fără încărcare la priză rămân eligibile.</div>' : ''}
     ${!isUsed && (answers.tripLength === 'over400' || (answers.driving === 'highway' && ['weekly', 'daily'].includes(answers.longTrips))) ? '<div class="notice"><b>Drumuri lungi:</b> pentru acest profil nu recomandăm electricele cu autonomie WLTP de cel mult 250 km, chiar dacă pot face traseul cu opriri. Autonomiile WLTP mai mari nu garantează parcurgerea fără încărcare.</div>' : ''}
     ${!isUsed && (answers.safety === 'very' || answers.safety === 'priority') ? '<div class="notice"><b>Siguranța este importantă pentru tine:</b> nu avem teste comparabile pentru toate configurațiile actuale, așa că nu o putem include corect în clasament. Ordinea de mai jos nu identifică cea mai sigură mașină.</div>' : ''}
     ${!isUsed && answers.comfort === 'high' ? '<div class="notice"><b>Confortul este important pentru tine:</b> folosim doar câteva dotări documentate, nu măsurători comparabile ale confortului sau zgomotului. Confirmă-le și fă un test-drive.</div>' : ''}
     ${profileNotes().length ? `<div class="notice"><b>Ce înseamnă răspunsurile tale:</b><ul>${profileNotes().map(note => `<li>${note}</li>`).join('')}</ul></div>` : ''}
-    <div class="notice"><b>Important:</b> catalogul este limitat, cu prețuri consultate în decembrie 2026, nu oferte live. Dotările obligatorii sunt filtrate numai unde avem documentare; confirmă configurația, prețul, promoțiile, disponibilitatea și garanția la dealer.</div>
+    ${isUsed
+      ? '<div class="notice"><b>Important:</b> acestea sunt estimări de modele SH, nu anunțuri, mașini disponibile sau configurații verificate. Prețurile și costurile de întreținere sunt intervale orientative; starea exemplarului poate schimba semnificativ costul.</div>'
+      : '<div class="notice"><b>Important:</b> catalogul de mașini noi este limitat, cu prețuri consultate în decembrie 2026, nu oferte live. Dotările obligatorii sunt filtrate numai unde avem documentare; confirmă configurația, prețul, promoțiile, disponibilitatea și garanția la dealer.</div>'}
     ${expired.length ? `<div class="notice"><b>Prețuri expirate:</b> ${expired.map(car => `<a href="${car.source}" target="_blank" rel="noopener noreferrer">${car.name} · ${car.version}</a>`).join(', ')} nu sunt comparate cu bugetul deoarece nu avem un preț de listă verificat după expirarea ofertei. Cere un preț actual la dealer.</div>` : ''}
-    ${content}${relaxationContent}${alternativeContent}
+    ${content}${answers.condition === 'both' ? usedResultsContent(usedRecommendations) : ''}${relaxationContent}${alternativeContent}
     <div class="limitations"><div><span class="eyebrow">TRANSPARENȚĂ, ÎNAINTE DE TOATE</span><h2>Ce nu putem confirma încă.</h2></div><div><p>Filtrăm după buget, caroserie, parcare, locuri, cutie, motorizări, acces la încărcare, utilizare și dotările obligatorii documentate. Garanția preferată influențează ordinea, nu exclude mașini; prețul unei extensii contra cost nu este inclus în bugetul mașinii. Pentru siguranță, marcăm separat sistemele dorite documentate și pe cele neverificate.</p><p>Nu avem date comparabile pentru siguranța, confortul sau raportul calitate-preț general, deci nu desemnăm un „cel mai bun” la aceste categorii. Testele Euro NCAP istorice sunt context, nu scoruri aplicate automat configurațiilor actuale. Datele despre fiabilitate, garanții, spațiu și remorcare sunt incomplete; absența datelor nu indică lipsa unei dotări sau a unei garanții.</p><p>Estimările de combustibil folosesc prețul introdus de tine și WLTP. Nu calculăm costul anual total. Nici consumul, nici autonomia WLTP nu sunt garantate în trafic real, în special la autostradă.</p></div></div>
     <div class="results-end"><p>O alegere mai bună începe cu întrebările potrivite.</p><button class="button button-dark" id="restart" type="button">Reia chestionarul ↗</button></div>`;
   $('#edit-answers').addEventListener('click', () => { results.hidden = true; quiz.hidden = false; step = 0; renderStep(); });
